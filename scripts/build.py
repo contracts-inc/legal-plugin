@@ -12,7 +12,9 @@ Markdown は Jinja2 テンプレートとして `platform` 変数を渡してレ
 
 プラットフォーム専用のマニフェストは PLATFORM_DIRS で制御する。
   - src/.claude-bundle/  -> claude ビルドの .claude-plugin/ 配下
-  - src/.copilot-bundle/ -> copilot ビルドのパッケージルート直下
+  - src/.copilot-cowork-bundle/ -> copilot-cowork ビルドのパッケージルート直下
+  - src/.copilot-chat-bundle/ -> copilot-chat ビルドのパッケージルート直下
+  - src/.copilot-shared-bundle/ -> copilot-cowork / copilot-chat 両ビルドのパッケージルート直下
   - src/.chatgpt-bundle/ -> chatgpt ビルドのパッケージルート直下
                             （.codex-plugin/plugin.json と assets/ を含む）
 
@@ -24,7 +26,7 @@ Markdown は Jinja2 テンプレートとして `platform` 変数を渡してレ
 配布 ZIP は「アーカイブ直下がプラグインルート」でなければインストーラに拒否される。
 その検証は --verify-archive で行う。
 
-    python scripts/build.py chatgpt --verify-archive chatgpt-skill-bundle.zip
+    python scripts/build.py chatgpt --verify-archive chatgpt-plugin-bundle.zip
 """
 
 from __future__ import annotations
@@ -43,7 +45,7 @@ DIST_DIR = PROJECT_ROOT / "dist"
 CHANGELOG_PATH = PROJECT_ROOT / "CHANGELOG.md"
 
 # .github/workflows/package-plugin.yml の matrix.platform と揃える
-SUPPORTED_PLATFORMS = ("chatgpt", "claude", "copilot")
+SUPPORTED_PLATFORMS = ("chatgpt", "claude", "copilot-cowork", "copilot-chat")
 
 # Jinja2 でレンダリングする拡張子。それ以外はそのままコピーする
 TEMPLATE_SUFFIXES = {".md"}
@@ -54,15 +56,22 @@ EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", "__pycache__", ".pytest_cache"}
 # 特定プラットフォーム専用の src 配下ディレクトリ（キーは src 直下のディレクトリ名）。
 # 対象プラットフォーム以外のビルドからは除外し、`dest` の位置に再配置する。
 #   - .claude-bundle: Claude はマニフェストを .claude-plugin/ 配下に置く
-#   - .copilot-bundle: Copilot (Teams アプリ) のマニフェストは
+#   - .copilot-cowork-bundle: Copilot Cowork 用プラグイン（Teams アプリ）のマニフェストは
 #                      アイコンや agentSkills をパッケージルート基準の相対パスで参照するため、
 #                      中身をパッケージルート直下に展開する（dest = ""）。
+#   - .copilot-chat-bundle: Copilot Chat 用の宣言型エージェント（別アプリ ID の Teams アプリ）。
+#                      宣言型エージェントを Cowork 用パッケージに同梱すると Cowork から
+#                      プラグインが消えるため、パッケージを分けている。中身はルート直下に展開する。
+#   - .copilot-shared-bundle: copilot-cowork / copilot-chat の両方に入れるファイル
+#                      （アイコン、MCP の静的ツール定義）。`platform` に複数指定する。
 #   - .chatgpt-bundle: ChatGPT / Codex の互換マニフェスト（.codex-plugin/plugin.json）は
 #                      アイコン等をプラグインルート基準の相対パス（./assets/...）で参照し、
 #                      参照先もルート直下に置く必要があるため、中身をルート直下に展開する。
 PLATFORM_DIRS = {
     ".claude-bundle": {"platform": "claude", "dest": ".claude-plugin"},
-    ".copilot-bundle": {"platform": "copilot", "dest": ""},
+    ".copilot-cowork-bundle": {"platform": "copilot-cowork", "dest": ""},
+    ".copilot-chat-bundle": {"platform": "copilot-chat", "dest": ""},
+    ".copilot-shared-bundle": {"platform": ("copilot-cowork", "copilot-chat"), "dest": ""},
     ".chatgpt-bundle": {"platform": "chatgpt", "dest": ""},
 }
 
@@ -73,7 +82,8 @@ VERSION_STAMPED_FILES = frozenset(
     {
         ".claude-bundle/plugin.json",
         ".chatgpt-bundle/.codex-plugin/plugin.json",
-        ".copilot-bundle/manifest.json",
+        ".copilot-cowork-bundle/manifest.json",
+        ".copilot-chat-bundle/manifest.json",
     }
 )
 
@@ -85,20 +95,44 @@ CHANGELOG_HEADING_PATTERN = re.compile(r"^##\s*\[\s*v?(?P<version>[^\]\s]+)\s*\]
 VERSION_PATTERN = re.compile(r"^\d+\.\d+\.\d+$")
 
 # プラットフォームごとにバンドルから除外するファイル（src からの相対パス）。
-# copilot は manifest.json の agentConnectors で MCP サーバーを宣言するため、
+# copilot-cowork は manifest.json の agentConnectors で MCP サーバーを宣言するため、
 # .mcp.json は二重定義になり不要。
 PLATFORM_EXCLUDED_FILES = {
-    "copilot": {".mcp.json"},
+    "copilot-cowork": {".mcp.json"},
+    # copilot-chat は contracts-mcp-plugin.json（宣言型エージェントのアクション）で宣言する
+    "copilot-chat": {".mcp.json"},
+}
+
+# Markdown テンプレートに渡す `platform` の値。copilot-cowork と copilot-chat は
+# 同じ Microsoft 365 Copilot のスキル実行環境（サンドボックス）で動くため、
+# どちらも `platform == 'copilot'` としてレンダリングし、スキル本文を共通にする。
+TEMPLATE_PLATFORM = {
+    "copilot-cowork": "copilot",
+    "copilot-chat": "copilot",
 }
 
 # 各プラットフォームのバンドルに必須のファイル（バンドル内の相対パス）。
 # アーカイブ直下にこれらが並んでいることがインストーラの受け入れ条件になる。
 REQUIRED_FILES = {
     "claude": (".claude-plugin/plugin.json",),
-    "copilot": ("manifest.json", "color.png", "outline.png"),
+    "copilot-cowork": ("manifest.json", "color.png", "outline.png", "contracts-mcp-tools.json"),
+    "copilot-chat": (
+        "manifest.json",
+        "color.png",
+        "outline.png",
+        "declarativeAgent.json",
+        "contracts-mcp-plugin.json",
+        "contracts-mcp-tools.json",
+    ),
     # Codex 形式のマニフェストは interface.logo / composerIcon を必須とする
     "chatgpt": (".codex-plugin/plugin.json", ".mcp.json", "assets/logo.png"),
 }
+
+
+def platforms_of(entry: dict) -> tuple[str, ...]:
+    """PLATFORM_DIRS のエントリが対象とするプラットフォームを tuple で返す。"""
+    platform = entry.get("platform", ())
+    return (platform,) if isinstance(platform, str) else tuple(platform)
 
 
 def resolve_version(changelog_path: Path = CHANGELOG_PATH) -> str:
@@ -235,7 +269,7 @@ def iter_bundle_files(root: Path, platform: str) -> Iterator[tuple[Path, Path]]:
             yield path, Path(*relative_parts)
             continue
 
-        if platform != entry["platform"]:
+        if platform not in platforms_of(entry):
             continue
 
         # 専用ディレクトリ名を除いた残りを dest 配下へ移す（dest="" ならルート直下）
@@ -299,7 +333,7 @@ def build(platform: str) -> Path:
             # テンプレートの読み込みは src からの相対パスで行う
             template = env.get_template(source_rel.as_posix())
             dest_path.write_text(
-                template.render(platform=platform), encoding="utf-8"
+                template.render(platform=TEMPLATE_PLATFORM.get(platform, platform)), encoding="utf-8"
             )
             rendered_count += 1
         else:
@@ -325,7 +359,7 @@ def build(platform: str) -> Path:
     expected_stamps = {
         stamped
         for stamped in VERSION_STAMPED_FILES
-        if PLATFORM_DIRS.get(Path(stamped).parts[0], {}).get("platform") == platform
+        if platform in platforms_of(PLATFORM_DIRS.get(Path(stamped).parts[0], {}))
     }
     missing_stamps = expected_stamps - {
         source.as_posix() for source in written.values()

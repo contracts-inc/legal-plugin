@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         # scripts/build.py の SUPPORTED_PLATFORMS と揃える
-        platform: [chatgpt, claude, copilot]
+        platform: [chatgpt, claude, copilot-cowork, copilot-chat]
 
     steps:
       - name: Checkout repository
@@ -48,7 +48,7 @@ jobs:
       - name: Upload bundle artifact
         uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.platform }}-skill-bundle
+          name: ${{ matrix.platform }}-plugin-bundle
           path: dist/${{ matrix.platform }}
           # 既定では除外される .codex-plugin / .claude-plugin / .mcp.json を含める
           include-hidden-files: true
@@ -75,15 +75,15 @@ jobs:
       - name: Download bundle artifacts
         uses: actions/download-artifact@v7
         with:
-          # merge-multiple を付けないことで bundles/<platform>-skill-bundle/ に展開される
-          pattern: '*-skill-bundle'
+          # merge-multiple を付けないことで bundles/<platform>-plugin-bundle/ に展開される
+          pattern: '*-plugin-bundle'
           path: bundles
 
       - name: Create release ZIP archives
         run: |
           mkdir -p release-assets
           shopt -s nullglob
-          dirs=(bundles/*-skill-bundle)
+          dirs=(bundles/*-plugin-bundle)
           if [ ${#dirs[@]} -eq 0 ]; then
             echo "バンドルのアーティファクトが見つかりません: bundles/" >&2
             exit 1
@@ -91,7 +91,7 @@ jobs:
 
           for dir in "${dirs[@]}"; do
             name=$(basename "$dir")
-            platform=${name%-skill-bundle}
+            platform=${name%-plugin-bundle}
             # バンドルディレクトリの中で `.` を対象に zip する。
             # `./*` はドットファイルにマッチせず .codex-plugin / .claude-plugin /
             # .mcp.json を取りこぼすため使わない。

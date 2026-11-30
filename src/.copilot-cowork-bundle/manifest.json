@@ -15,7 +15,7 @@
   },
   "description": {
     "short": "Manage contract and legal process.",
-    "full": "It integrates with ContractS CLM’s contract intelligence to provide comprehensive support for the contract process."
+    "full": "It integrates with ContractS CLM's contract intelligence to provide comprehensive support for the contract process."
   },
   "icons": {
     "color": "color.png",
@@ -23,8 +23,12 @@
   },
   "accentColor": "#2B579A",
   "agentSkills": [
-    { "folder": "./skills/draft-contract" },
-    { "folder": "./skills/review-contract" }
+    {
+      "folder": "./skills/draft-contract"
+    },
+    {
+      "folder": "./skills/review-contract"
+    }
   ],
   "validDomains": [
     "*.contracts-cloud.com"
@@ -33,10 +37,13 @@
     {
       "id": "contracts-clm",
       "displayName": "ContractS CLM",
-      "description": "Retrieve and manage contracts, review tasks, and legal workflows in ContractS CLM.",
+      "description": "Integrates with ContractS CLM to retrieve review tasks, contract records, and legal workflows.",
       "toolSource": {
         "remoteMcpServer": {
           "mcpServerUrl": "https://mcp.contracts-cloud.com/mcp",
+          "mcpToolDescription": {
+            "file": "contracts-mcp-tools.json"
+          },
           "authorization": {
             "type": "OAuthPluginVault",
             "referenceId": "{OAuthクライアント登録ID}"
