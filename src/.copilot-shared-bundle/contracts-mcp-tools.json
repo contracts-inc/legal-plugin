@@ -1,0 +1,5992 @@
+{
+  "tools": [
+    {
+      "name": "get_me",
+      "description": "ログイン中のユーザー情報を取得する。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "アカウントID"
+          },
+          "name": {
+            "type": "string",
+            "description": "アカウント名"
+          },
+          "mail": {
+            "type": "string",
+            "description": "メールアドレス"
+          },
+          "division": {
+            "type": "string",
+            "description": "所属部署"
+          },
+          "icon": {
+            "type": "string",
+            "description": "アイコン画像のBASE64文字列"
+          },
+          "deleted": {
+            "type": "boolean",
+            "description": "削除されているか"
+          },
+          "createdBy": {
+            "type": "string",
+            "description": "作成アカウントID"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "作成日時"
+          },
+          "updatedBy": {
+            "type": "string",
+            "description": "更新アカウントID"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "更新日時"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_upload_url",
+      "description": "ファイルアップロード用の署名付きURLを取得する。\nMCPがJSON-RPC2.0で設計されバイナリーの直接転送に対応していない代替策として使用する。\n返された`curl_command`をシェルで実行してファイルをアップロードし、\nその後、他ツールの`upload_id`パラメータに`upload_id`を、\n`file_name`パラメータにファイル名を設定する。\n複数ファイルを受け付けるツール（`upload_ids`パラメータを持つもの）では、`upload_id`をリストで指定し、\nファイル名は指定しない（`upload_id`から取り出される）。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "file_name": {
+            "description": "アップロードするファイル名。拡張子を含めること。",
+            "type": "string"
+          },
+          "file_path": {
+            "description": "アップロードするファイルのローカルパス。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file_name",
+          "file_path"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "upload_id": {
+            "type": "string",
+            "description": "アップロードID（S3オブジェクトキー）。後続ツールにそのまま渡す。"
+          },
+          "upload_url": {
+            "type": "string",
+            "description": "署名付きアップロードURL"
+          },
+          "curl_command": {
+            "type": "string",
+            "description": "ファイルアップロード用のcurlコマンド"
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "URLの有効期限（秒）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_task",
+      "description": "タスクの一覧を取得する。\nUsage:\n    自身に割り当てられたレビュータスクを取得する場合は、以下3回の呼び出しを組み合わせて結果をマージする:\n      1. assigned_to_me=True, task_type=\"LEGAL_CHECK\", status=\"PROCESSING\"\n      2. assigned_to_me=True, task_type=\"OTHER\", name=\"レビュー\", status=\"PROCESSING\"\n      3. assigned_to_me=True, task_type=\"OTHER\", name=\"チェック\", status=\"PROCESSING\"",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "created_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以降に作成されたタスクを取得する（ISO 8601形式）。"
+          },
+          "created_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以前に作成されたタスクを取得する（ISO 8601形式）。"
+          },
+          "updated_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以降に更新されたタスクを取得する（ISO 8601形式）。"
+          },
+          "updated_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以前に更新されたタスクを取得する（ISO 8601形式）。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "updatedAt",
+                  "name"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "レコード並び替えキー"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "レコード並び順"
+          },
+          "issuer_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼者アカウントIDリスト（カンマ区切りUUID文字列）。指定した依頼者アカウントが作成したタスクのみ取得する。"
+          },
+          "assignee_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当者アカウントIDリスト（カンマ区切りUUID文字列）。指定した担当者に割り当てられたタスクのみ取得する。"
+          },
+          "assignee_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当者チームIDリスト（カンマ区切りUUID文字列）。指定したチームに割り当てられたタスクのみ取得する。"
+          },
+          "assigned_to_me": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "実行者が担当するタスクのみ取得する。Trueを指定すると自分が担当のタスクのみ返す。assignee_account_ids / assignee_team_ids と同時に指定できない（排他）。"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "COMPLETE",
+                  "PROCESSING"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "タスクステータスでフィルタする。COMPLETE: 完了済み、PROCESSING: 未完了（進行中）。未完了のタスクを取得したい場合は PROCESSING を指定する。"
+          },
+          "task_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "OTHER",
+                  "CREATION_REQUEST",
+                  "APPROVAL_REQUEST",
+                  "LEGAL_CHECK",
+                  "SIGNING"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "タスク種別でフィルタする。OTHER: その他のタスク、CREATION_REQUEST: 契約書ドラフトの作成を依頼するタスク、APPROVAL_REQUEST: 契約締結前に契約書の承認を依頼するタスク、LEGAL_CHECK: 契約書のリーガルチェックを依頼するタスク、SIGNING: 契約書の締結を依頼するタスク。"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "タスク名の部分一致検索文字列"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "タスク説明の部分一致検索文字列"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "tasks": {
+            "type": "array",
+            "description": "タスク一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "taskId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "タスクのID"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "OTHER",
+                    "CREATION_REQUEST",
+                    "LEGAL_CHECK",
+                    "APPROVAL_REQUEST",
+                    "SIGNING"
+                  ],
+                  "description": "タスク種別"
+                },
+                "issuerAccountId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "依頼者のアカウントのID"
+                },
+                "assignee": {
+                  "type": "array",
+                  "description": "担当者一覧",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "ACCOUNT",
+                          "GUEST",
+                          "TEAM"
+                        ],
+                        "description": "担当者種別"
+                      },
+                      "taskAssigneeId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "担当者のID（ACCOUNTの場合はアカウントID、TEAMの場合はチームID）"
+                      },
+                      "assigneeName": {
+                        "type": "string",
+                        "description": "担当者の名前"
+                      }
+                    }
+                  }
+                },
+                "taskSource": {
+                  "type": "object",
+                  "description": "タスクの作成元",
+                  "properties": {
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "DOCUMENT",
+                        "APPROVAL_REQUEST",
+                        "MATTER",
+                        "CREATION_REQUEST",
+                        "SIGNING_REQUEST",
+                        "PROJECT_TICKET"
+                      ],
+                      "description": "タスクの作成元種別"
+                    },
+                    "taskSourceId": {
+                      "type": "string",
+                      "description": "タスクの作成元のID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "タスクの作成元のリソース名"
+                    },
+                    "deleted": {
+                      "type": "boolean",
+                      "description": "リソースが削除されているか"
+                    }
+                  }
+                },
+                "name": {
+                  "type": "string",
+                  "description": "タスク名"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "タスク内容"
+                },
+                "dueDate": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "タスクの期限"
+                },
+                "completedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "タスクの完了日時"
+                },
+                "sharers": {
+                  "type": "array",
+                  "description": "共有者一覧",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "resourceType": {
+                        "type": "string",
+                        "enum": [
+                          "ACCOUNT",
+                          "TEAM"
+                        ],
+                        "description": "共有者種別"
+                      },
+                      "resourceId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "共有者ID"
+                      }
+                    }
+                  }
+                },
+                "completedBy": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "完了者のアカウントのID"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "タスクの作成日時"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "タスクの更新日時"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "complete_task",
+      "description": "指定されたタスクを完了する。\n\n完了時フォームを持つタスクの場合は form_item_values で必須項目の入力値を指定する。\n入力値はタスクが保持するフォーム定義に対して検証され、未入力や型不一致があると\nAPI 側で 400 エラーとなる。フォームを持たないタスクでは form_item_values を省略する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "完了するタスクのID（UUID）",
+            "type": "string"
+          },
+          "form_item_values": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "完了時フォーム（timing=COMPLETION）の入力値リスト。フォームを持つタスクの必須項目を満たす値を指定する。フォームを持たないタスクでは省略可能（省略時はリクエストボディなしで完了する）。各要素は次の形式: {\"id\": フォーム項目ID（getTask の form.items[].id）, \"type\": 項目型, \"value\": 型に応じた入力値, \"propertyId\": 紐づく項目ID（UUID、任意）}。 type は STRING / TEXT / LONG / ENUM / DATE / BOOLEAN / CHECKBOX / EMAIL_ADDRESS / URL / SIGN_LOCATION / DOCUMENT_UPLOAD のいずれか。 value 例: STRING=業務委託契約, TEXT=長文テキスト, LONG=2000000, ENUM=自動更新あり, DATE=2023-10-10, BOOLEAN/CHECKBOX=true, EMAIL_ADDRESS=mail@example.com, URL=https://xxxx.xxx, SIGN_LOCATION={pointX:200,pointY:500,page:3}, DOCUMENT_UPLOAD=一時ファイルID。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_task_comment",
+      "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "resource_id": {
+            "description": "コメントを取得する対象タスクのID（UUID）。",
+            "type": "string"
+          },
+          "resource_type": {
+            "const": "TASK",
+            "default": "TASK",
+            "description": "取得対象リソースの種別。現時点ではタスク（TASK）のみ対応。",
+            "type": "string"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "親コメントID（UUID）。指定するとその配下の返信コメントのみ取得する（親コメント自体は含まない）。"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "コメント本文の部分一致検索文字列。"
+          },
+          "commenter_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "投稿者アカウントIDリスト（カンマ区切りUUID文字列）。指定したいずれかの投稿者のコメントを取得する（OR条件）。"
+          },
+          "mention_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先アカウントIDリスト（カンマ区切りUUID文字列）。指定したいずれかがメンションされたコメントを取得する（OR条件）。mentioned_to_me と同時に指定できない（排他）。"
+          },
+          "mentioned_to_me": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "実行者宛（アカウント本人および所属チーム）のメンションを含むコメントのみ取得する。True 指定時は mention_account_ids と同時に指定できない（排他）。"
+          },
+          "posted_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以降に投稿されたコメントを取得する（ISO 8601形式）。"
+          },
+          "posted_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以前に投稿されたコメントを取得する（ISO 8601形式）。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "const": "createdAt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "並び替え対象。現状 createdAt（投稿日時）のみ。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "並び順。asc（昇順）／desc（降順）。省略時は desc。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数。"
+          }
+        },
+        "required": [
+          "resource_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "description": "コメント一覧（フラット構造。返信は replyTo で親コメントを参照する）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "commentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "コメントID"
+                },
+                "replyTo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "返信の場合は親コメントID。新規スレッドの起点なら null"
+                },
+                "target": {
+                  "type": "object",
+                  "description": "コメントの投稿先リソース",
+                  "properties": {
+                    "resourceType": {
+                      "type": "string",
+                      "enum": [
+                        "TASK"
+                      ],
+                      "description": "リソース種別"
+                    },
+                    "resourceId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "リソースID（TASKの場合はタスクID）"
+                    }
+                  }
+                },
+                "comment": {
+                  "type": "string",
+                  "description": "コメント本文"
+                },
+                "commenter": {
+                  "type": "object",
+                  "description": "投稿者",
+                  "properties": {
+                    "accountId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "アカウントID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "アカウント名"
+                    },
+                    "division": {
+                      "type": "string",
+                      "description": "所属部署"
+                    },
+                    "deleted": {
+                      "type": "boolean",
+                      "description": "アカウントが削除されているか"
+                    }
+                  }
+                },
+                "mentionAccountIds": {
+                  "type": "array",
+                  "description": "メンション先アカウントID（チームは所属メンバーに展開済み）",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "attachmentFiles": {
+                  "type": "array",
+                  "description": "添付ファイル一覧",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "attachmentFileId": {
+                        "type": "string",
+                        "description": "添付ファイルID"
+                      },
+                      "attachmentFileName": {
+                        "type": "string",
+                        "description": "添付ファイル名"
+                      }
+                    }
+                  }
+                },
+                "postedDate": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "投稿日時"
+                },
+                "publicationLimited": {
+                  "type": "boolean",
+                  "description": "限定公開コメントか"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "条件に合致するコメントの総件数（ページングで絞られる前の全件数）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "post_task_comment",
+      "description": "タスクにコメントを投稿する。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    公開コメント（publication_limited=False）はタスクへの返信（replyTo）に対応しないため、新規コメントとして投稿される。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n\n## 限定公開コメント\n- publication_limited=True を指定すると、限定公開メンバーだけが閲覧できるコメントとして投稿する。\n  指定しなければ（False）公開コメントになる。\n- 限定公開コメントはタスクの限定公開スレッドにまとめられ、既存の限定公開コメントがあればその返信として保存される\n  （list_comment では起点コメントへの replyTo が付く）。\n- 実行アカウントが限定公開メンバーでない場合は 400 になり、再試行しても成功しない。限定公開メンバーへの追加を管理者に依頼するようユーザーに伝える。\n- メンション先が限定公開メンバーでない場合も 400 になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "resource_id": {
+            "description": "コメントを投稿する対象タスクのID（UUID）。",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "コメント本文（平文）。改行（\\n）で複数行・空行を表現できる。HTMLタグは文字としてエスケープされる。送信時にUIと同じ段落HTML（1行=1つの<p>）へ変換され、変換後で最大4000文字。comment と upload_ids の少なくとも一方は指定が必要。"
+          },
+          "resource_type": {
+            "const": "TASK",
+            "default": "TASK",
+            "description": "投稿先リソースの種別。現時点ではタスク（TASK）のみ対応。",
+            "type": "string"
+          },
+          "mention_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先アカウントIDリスト（カンマ区切りUUID文字列）。"
+          },
+          "mention_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先チームIDリスト（カンマ区切りUUID文字列）。所属メンバーへ展開して保存される。"
+          },
+          "upload_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "添付するファイルの upload_id のリスト（最大10件）。get_upload_url で取得し curl でアップロードした upload_id をそのまま指定する（ファイル名は upload_id から取り出す）。comment と upload_ids の少なくとも一方は指定が必要。"
+          },
+          "publication_limited": {
+            "default": false,
+            "description": "限定公開メンバーだけが閲覧できるコメントとして投稿する。False（既定）のときは公開コメントになる。実行アカウントが限定公開メンバーでない場合は 400 になり、再試行しても成功しない。",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "resource_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "作成されたコメントのID"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          },
+          "note": {
+            "type": "string",
+            "description": "通信エラーで投稿できたか不明な場合の案内（該当時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "post_document_comment",
+      "description": "契約書（契約書詳細の右サイドバーのコメントタブ）にコメントを投稿する。\n\nタスクに紐づくコメントの投稿は対象外（タスクコメントは post_task_comment を使う）。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    reply_to を指定すると既存コメントへの返信、未指定なら新規コメントとして投稿する。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "コメントを投稿する対象契約書のID（documentId、UUID）。",
+            "type": "string"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "コメント本文（平文）。改行（\\n）で複数行・空行を表現できる。HTMLタグは文字としてエスケープされる。送信時にUIと同じ段落HTML（1行=1つの<p>）へ変換され、変換後で最大4000文字。comment と upload_ids の少なくとも一方は指定が必要。"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "返信先の親コメントID。指定するとそのコメントへの返信として投稿し、未指定の場合は新規コメント（スレッドの開始）として投稿する。親コメントIDは list_comment の commentId と同じ値（非UUIDの場合がある）。"
+          },
+          "mention_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先アカウントIDリスト（カンマ区切りUUID文字列）。"
+          },
+          "mention_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先チームIDリスト（カンマ区切りUUID文字列）。所属メンバーへ展開して保存される。"
+          },
+          "upload_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "添付するファイルの upload_id のリスト（最大10件）。get_upload_url で取得し curl でアップロードした upload_id をそのまま指定する（ファイル名は upload_id から取り出す）。comment と upload_ids の少なくとも一方は指定が必要。"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "commentId": {
+            "type": "string",
+            "description": "作成されたコメントのID（契約書コメントは非UUIDの場合がある）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          },
+          "note": {
+            "type": "string",
+            "description": "通信エラーで投稿できたか不明な場合の案内（該当時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_document_comment",
+      "description": "【非推奨】契約書（契約書詳細の右サイドバーのコメントタブ）に紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"DOCUMENT\" と resource_id に契約書IDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nタスクに紐づくコメントは対象外。\n各コメントには版情報（commentedDocumentVersion / latestDocumentVersion）が含まれ、\n「第◯版 最新」相当の表示を再現できる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "コメントを取得する対象契約書のID（documentId、UUID）。",
+            "type": "string"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "親コメントID。指定するとその配下の返信コメントのみ取得する（親コメント自体は含まない）。"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "コメント本文の部分一致検索文字列。"
+          },
+          "commenter_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "投稿者アカウントIDリスト（カンマ区切りUUID文字列）。指定したいずれかの投稿者のコメントを取得する（OR条件）。"
+          },
+          "mention_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先アカウントIDリスト（カンマ区切りUUID文字列）。指定したいずれかがメンションされたコメントを取得する（OR条件）。mentioned_to_me と同時に指定できない（排他）。"
+          },
+          "mentioned_to_me": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "実行者宛（アカウント本人および所属チーム）のメンションを含むコメントのみ取得する。True 指定時は mention_account_ids と同時に指定できない（排他）。"
+          },
+          "posted_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以降に投稿されたコメントを取得する（ISO 8601形式）。"
+          },
+          "posted_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以前に投稿されたコメントを取得する（ISO 8601形式）。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "const": "createdAt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "並び替え対象。現状 createdAt（投稿日時）のみ。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "並び順。asc（昇順）／desc（降順）。省略時は desc。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数。"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "description": "契約書コメント一覧（フラット構造。返信は replyTo で親コメントを参照する）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "commentId": {
+                  "type": "string",
+                  "description": "コメントID"
+                },
+                "replyTo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "返信の場合は親コメントID。新規スレッドの起点なら null"
+                },
+                "target": {
+                  "type": "object",
+                  "description": "コメントの投稿先リソース",
+                  "properties": {
+                    "resourceType": {
+                      "type": "string",
+                      "enum": [
+                        "DOCUMENT"
+                      ],
+                      "description": "リソース種別（契約書）"
+                    },
+                    "resourceId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "契約書ID（documentId）"
+                    }
+                  }
+                },
+                "comment": {
+                  "type": "string",
+                  "description": "コメント本文"
+                },
+                "commenter": {
+                  "type": "object",
+                  "description": "投稿者",
+                  "properties": {
+                    "accountId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "アカウントID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "アカウント名"
+                    },
+                    "division": {
+                      "type": "string",
+                      "description": "所属部署"
+                    },
+                    "deleted": {
+                      "type": "boolean",
+                      "description": "アカウントが削除されているか"
+                    }
+                  }
+                },
+                "mentionAccountIds": {
+                  "type": "array",
+                  "description": "メンション先アカウントID（チームは所属メンバーに展開済み）",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "attachmentFiles": {
+                  "type": "array",
+                  "description": "添付ファイル一覧",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "attachmentFileId": {
+                        "type": "string",
+                        "description": "添付ファイルID"
+                      },
+                      "attachmentFileName": {
+                        "type": "string",
+                        "description": "添付ファイル名"
+                      }
+                    }
+                  }
+                },
+                "postedDate": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "投稿日時"
+                },
+                "publicationLimited": {
+                  "type": "boolean",
+                  "description": "限定公開コメントか"
+                },
+                "commentedDocumentVersion": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "コメント投稿時点の契約書の版番号"
+                },
+                "latestDocumentVersion": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "契約書の最新版番号。commentedDocumentVersion と一致すれば「第◯版 最新」相当"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "条件に合致するコメントの総件数（ページングで絞られる前の全件数）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_comment",
+      "description": "コメントの一覧を取得する。対象リソースを指定しなければタスクと契約書を横断して取得する。\n\n対象リソースの指定は任意で、絞り込みの範囲は次のように変わる。\n\n- 何も指定しない: 実行者が閲覧できるコメントを種別を問わず取得する\n- resource_type のみ: その種別のコメントに絞る\n- resource_type と resource_id: そのリソースのコメントに絞る\n\n閲覧権限のないコメントはエラーにならず応答から除かれるため、指定したリソースに\nアクセスできない場合や存在しない場合は空リストが返る。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを横断で探す場合は、\n    対象リソースを指定せず mentioned_to_me=True を指定する。未読対応や\n    「自分に関係するコメント」の洗い出しにはこの呼び方を使う。\n\n    特定のタスクや契約書のコメントだけが必要な場合は resource_type と resource_id を\n    指定する。契約書のコメントには版情報（commentedDocumentVersion /\n    latestDocumentVersion）が含まれ、タスクのコメントには含まれない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "resource_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "TASK",
+                  "DOCUMENT"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "対象リソースの種別。未指定ならタスクと契約書の両方を対象にする。resource_id を指定する場合は必須。"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "対象リソースのID（TASKならタスクID、DOCUMENTなら契約書ID）。未指定なら特定のリソースに絞らず取得する。指定する場合は resource_type も指定すること。"
+          },
+          "reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "親コメントID。指定するとその配下の返信コメントのみ取得する（親コメント自体は含まない）。"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "コメント本文の部分一致検索文字列。"
+          },
+          "commenter_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "投稿者アカウントIDリスト（カンマ区切りUUID文字列）。指定したいずれかの投稿者のコメントを取得する（OR条件）。"
+          },
+          "mention_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メンション先アカウントIDリスト（カンマ区切りUUID文字列）。指定したいずれかがメンションされたコメントを取得する（OR条件）。mentioned_to_me と同時に指定できない（排他）。"
+          },
+          "mentioned_to_me": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "実行者宛（アカウント本人および所属チーム）のメンションを含むコメントのみ取得する。True 指定時は mention_account_ids と同時に指定できない（排他）。"
+          },
+          "posted_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以降に投稿されたコメントを取得する（ISO 8601形式）。"
+          },
+          "posted_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定日時以前に投稿されたコメントを取得する（ISO 8601形式）。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "const": "createdAt",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "並び替え対象。現状 createdAt（投稿日時）のみ。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "並び順。asc（昇順）／desc（降順）。省略時は desc。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数。"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "comments": {
+            "type": "array",
+            "description": "コメント一覧（タスクと契約書のコメントが混在する。フラット構造で、返信は replyTo で親コメントを参照する）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "commentId": {
+                  "type": "string",
+                  "description": "コメントID（契約書コメントは非UUIDの場合がある）"
+                },
+                "replyTo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "返信の場合は親コメントID。新規スレッドの起点なら null"
+                },
+                "target": {
+                  "type": "object",
+                  "description": "コメントの対象リソース。取得時に対象を指定した場合はその値、指定しなかった場合はコメントから導出された対象",
+                  "properties": {
+                    "resourceType": {
+                      "type": "string",
+                      "enum": [
+                        "TASK",
+                        "DOCUMENT"
+                      ],
+                      "description": "リソース種別"
+                    },
+                    "resourceId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "リソースID（TASKならタスクID、DOCUMENTなら契約書ID）"
+                    }
+                  }
+                },
+                "comment": {
+                  "type": "string",
+                  "description": "コメント本文"
+                },
+                "commenter": {
+                  "type": "object",
+                  "description": "投稿者",
+                  "properties": {
+                    "accountId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "アカウントID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "アカウント名"
+                    },
+                    "division": {
+                      "type": "string",
+                      "description": "所属部署"
+                    },
+                    "deleted": {
+                      "type": "boolean",
+                      "description": "アカウントが削除されているか"
+                    }
+                  }
+                },
+                "mentionAccountIds": {
+                  "type": "array",
+                  "description": "メンション先アカウントID（チームは所属メンバーに展開済み）",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  }
+                },
+                "attachmentFiles": {
+                  "type": "array",
+                  "description": "添付ファイル一覧",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "attachmentFileId": {
+                        "type": "string",
+                        "description": "添付ファイルID"
+                      },
+                      "attachmentFileName": {
+                        "type": "string",
+                        "description": "添付ファイル名"
+                      }
+                    }
+                  }
+                },
+                "postedDate": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "投稿日時"
+                },
+                "publicationLimited": {
+                  "type": "boolean",
+                  "description": "限定公開コメントか"
+                },
+                "commentedDocumentVersion": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "コメント投稿時点の契約書の版番号。契約書のコメントにのみ含まれる"
+                },
+                "latestDocumentVersion": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "契約書の最新版番号。契約書のコメントにのみ含まれ、commentedDocumentVersion と一致すれば「第◯版 最新」相当"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "条件に合致するコメントの総件数（ページングで絞られる前の全件数）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_documents",
+      "description": "契約書名・当事者名・ステータスなどの条件で契約書を一覧取得し、契約書IDを特定する。\n\n締結前（作成中・承認中・承認済み・締結進行中など）の契約書も対象になる。\n締結済みの契約を当事者・契約期間・自動更新などの契約情報で検索する場合は\n`list_metadata_version_contract` を使う。\n\n例: A社との業務委託契約書を探す場合は keyword=\"業務委託\", party_name=\"A社\" を指定する。\nkeyword は契約書名の1単語の部分一致のみ。party_name と statuses は取得結果を MCP 側で絞り込むため、\nkeyword や folder_id でできるだけ候補を絞ってから使う。\n当事者が未入力の契約書は party_name を指定すると返らない。見つからない場合は party_name を外し、\nkeyword などで探して documentName から判断する。\ntruncated が true の場合は確認していない契約書が残っているため、条件を絞って再検索する。\n\n閲覧制限などでアクセスできない契約書は返らない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "keyword": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約書名の部分一致キーワード（1単語のみ。スペース区切りの複数語は指定しない）。"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "当事者の会社名（または個人名）の部分一致条件。全角・半角、大文字・小文字の違いは区別しない。"
+          },
+          "statuses": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "CREATING",
+                    "CO_EDITING",
+                    "APPROVAL_PROGRESS",
+                    "APPROVAL_COMPLETE",
+                    "SIGNING_PROGRESS",
+                    "SIGNING_SEND_ERROR",
+                    "SIGNING_REJECT",
+                    "SIGNING_COMPLETE",
+                    "CONTRACT_EXPIRATION"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約書ステータスの条件（複数指定可、いずれかに一致）。CREATING: 作成中、CO_EDITING: 共同編集中、APPROVAL_PROGRESS: 承認中、APPROVAL_COMPLETE: 承認済み、SIGNING_PROGRESS: 締結進行中、SIGNING_SEND_ERROR: 締結依頼送信エラー、SIGNING_REJECT: 締結差し戻し、SIGNING_COMPLETE: 締結済み、CONTRACT_EXPIRATION: 契約期間満了。"
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "フォルダID（UUID形式）。指定したフォルダ内の契約書に絞り込む。"
+          },
+          "assigned_by_own": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "true の場合、自分が担当者の契約書に絞り込む。"
+          },
+          "followed_by_own": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "true の場合、自分がフォローしている契約書に絞り込む。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "updatedAt",
+                  "name",
+                  "signatureDate",
+                  "startDate",
+                  "endDate"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び替えキー。省略時は作成日。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び順。省略時は desc（降順）。"
+          },
+          "limit": {
+            "default": 20,
+            "description": "返す件数の上限。省略時は20、最大50。",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "description": "条件に一致した契約書の一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "契約書ID"
+                },
+                "documentName": {
+                  "type": "string",
+                  "description": "契約書名"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "契約書のステータス"
+                },
+                "parties": {
+                  "type": "array",
+                  "description": "当事者（立場・会社名）",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "契約上の立場"
+                      },
+                      "companyName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "会社名または個人名"
+                      }
+                    }
+                  }
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "更新日時"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "keyword 等の API 側条件に一致した契約書の総数（party_name / statuses による絞り込み前）"
+          },
+          "truncated": {
+            "type": "boolean",
+            "description": "走査上限に達し、確認していない契約書が残っている場合 true"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "download_document",
+      "description": "指定された契約書IDのドキュメントファイルをダウンロードする。\n\n`version_no` を指定するとその版のファイルを取得する。省略した場合は最新版\n（Word形式で校閲中の場合は `finalized_review_download` に従い校閲を確定したファイル）\nを取得する。版番号は `list_document_version` で取得する。\n\n実際に取得された版の版番号を `version_no` として返すため、指定した版と一致するかを\n検証できる。\n\n校閲の確定は最新版のみを対象とする。最新版以外の版を指定した場合、\n`finalized_review_download` を指定しても校閲の確定は行われない。\n\nアクセス権限がない場合は 403、契約書または指定した版が存在しない場合は 404 が\nAPI から返る。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約書のダウンロード、CSV出力を許可」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "契約書ID（UUID形式の文字列）。",
+            "type": "string"
+          },
+          "type": {
+            "default": "pdf",
+            "description": "ダウンロードするファイル形式。",
+            "enum": [
+              "pdf",
+              "docx"
+            ],
+            "type": "string"
+          },
+          "finalized_review_download": {
+            "default": false,
+            "description": "校閲確定版をダウンロードするか。",
+            "type": "boolean"
+          },
+          "version_no": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "取得する版の版番号。省略時は最新版。"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "description": "ダウンロードしたファイル名"
+          },
+          "download_url": {
+            "type": "string",
+            "description": "有効期限付きダウンロードURL"
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "URLの有効期限（秒）"
+          },
+          "size": {
+            "type": "integer",
+            "description": "ファイルサイズ（バイト）"
+          },
+          "content_type": {
+            "type": "string",
+            "description": "ファイルのContent-Type"
+          },
+          "version_no": {
+            "type": "integer",
+            "description": "実際に取得された版の版番号"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "change_document_property_values",
+      "description": "指定された契約書IDの文書プロパティ（契約項目値）を一括で更新する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "契約書ID（UUID形式の文字列）",
+            "type": "string"
+          },
+          "property_values": {
+            "description": "変更する契約項目値のリスト。各要素は propertyId と対象項目に応じた値フィールドを指定する。指定しない値フィールドは省略する。",
+            "items": {
+              "description": "変更する契約項目値。propertyId と対象項目に応じた値フィールドを指定する。\n\nプリセット項目（名前ベース propertyId）と対応する値フィールド:\n  - documentTitle: 契約書タイトル (valueString)\n  - signatureDate: 契約日 (valueDate)\n  - effectiveDate: 契約開始日 (valueDate)\n  - endDate: 契約終了日 (valueDate)\n  - automaticRenewal: 自動更新の有無 (automaticRenewal)\n  - nonRenewalDeadline: 自動更新の更新拒絶期間 (periodValue)\n  - contractPeriod: 契約期間 (periodValue)\n  - contractPeriodAfterAutomaticRenewal: 自動更新後の契約期間 (periodValue)\n  - supplementaryCommentOnRenewal: 更新に関する補足コメント (valueString)\n  - contractAmount: 契約金額 (valueNumber, 15桁以内)\n  - documentManagementNumber: 文書管理番号 (valueString)\n  - party: 当事者 (partyValue)\n\nカスタム項目は UUID 形式の propertyId を指定する。\n指定しない値フィールドは省略（または null）する。",
+              "properties": {
+                "propertyId": {
+                  "description": "変更対象の項目ID。プリセット項目は名前ベースIDを指定する: documentTitle=契約書タイトル(valueString), signatureDate=契約日(valueDate), effectiveDate=契約開始日(valueDate), endDate=契約終了日(valueDate), automaticRenewal=自動更新の有無(automaticRenewal), nonRenewalDeadline=自動更新の更新拒絶期間(periodValue), contractPeriod=契約期間(periodValue), contractPeriodAfterAutomaticRenewal=自動更新後の契約期間(periodValue), supplementaryCommentOnRenewal=更新に関する補足コメント(valueString), contractAmount=契約金額(valueNumber, 15桁以内), documentManagementNumber=文書管理番号(valueString), party=当事者(partyValue)。カスタム項目は UUID を指定する。",
+                  "type": "string"
+                },
+                "valueString": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "文字列値。documentTitle/supplementaryCommentOnRenewal/documentManagementNumber 用"
+                },
+                "valueNumber": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "数値値。contractAmount 用（15桁以内）"
+                },
+                "valueDate": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "日付値（ISO 8601 date-time）。signatureDate/effectiveDate/endDate 用"
+                },
+                "valueBoolean": {
+                  "anyOf": [
+                    {
+                      "type": "boolean"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "真偽値"
+                },
+                "automaticRenewal": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "NOT_SET",
+                        "ENABLED",
+                        "DISABLED"
+                      ],
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "自動更新の有無。automaticRenewal 用"
+                },
+                "periodValue": {
+                  "anyOf": [
+                    {
+                      "description": "期間を表す値。amount（数値）と unit（単位）の組で表現する。",
+                      "properties": {
+                        "amount": {
+                          "description": "数値",
+                          "type": "integer"
+                        },
+                        "unit": {
+                          "description": "単位 YEAR:年/MONTH:ヶ月/DAY:日",
+                          "enum": [
+                            "YEAR",
+                            "MONTH",
+                            "DAY"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "unit"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "期間値。nonRenewalDeadline/contractPeriod/contractPeriodAfterAutomaticRenewal 用"
+                },
+                "partyValue": {
+                  "anyOf": [
+                    {
+                      "description": "契約当事者（party）の値。",
+                      "properties": {
+                        "position": {
+                          "description": "契約上の当事者の立場",
+                          "type": "string"
+                        },
+                        "companyName": {
+                          "description": "会社名または個人名",
+                          "type": "string"
+                        },
+                        "address": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "住所"
+                        },
+                        "representativeName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "代表者名"
+                        }
+                      },
+                      "required": [
+                        "position",
+                        "companyName"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "当事者値。party 用"
+                }
+              },
+              "required": [
+                "propertyId"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "property_values"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_document_property_values",
+      "description": "指定された契約書IDの文書項目値を取得する。\n\n各項目は propertyId / propertyName / propertyType と、型に応じた値\n（textValue / longValue / dateValue / booleanValue / enumValue / periodValue / partyValues）を持つ配列で返す。\nアクセス権限がない場合は 403、契約書が存在しない場合は 404 が API から返る。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "契約書ID（UUID形式の文字列）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "property_values": {
+            "type": "array",
+            "description": "文書の項目値の配列",
+            "items": {
+              "type": "object"
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_document_text",
+      "description": "指定された契約書IDの本文テキストを取得する。\n\n契約書ファイルから抽出された本文テキストを返す。ファイル本体（`download_document`）を\nダウンロードせずに本文を扱いたい場合に利用する。本文は全文検索基盤由来のため、\nレイアウトや改行が原本ファイルと若干異なる場合がある。\n\n契約書の登録直後などは本文がまだ利用できないことがあり、その場合もエラーにはならず\ncontent は null で返る（「まだ取り込まれていない」ことを示す。必要に応じて\n`download_document` への切り替えを検討する）。\n\nアクセス権限がない場合は 403、契約書が存在しない場合は 404 が API から返る。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "契約書ID（UUID形式の文字列）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "description": "契約書ID"
+          },
+          "content": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "契約書本文テキスト。未取り込みの場合は null。"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_document_version",
+      "description": "指定された契約書の版一覧を取得する。\n\n各版の版番号・更新者・更新日時・版更新コメントを返すため、「どの版が最新か」\n「いつ誰が何を変更したか」を画面を見ずに判断できる。似た名前・似た内容の契約書が\n複数ある場合は、それぞれの版一覧を取得して最新版番号と更新日時を比べることで\nどちらがより新しいかを判定できる。\n\n最新版は既定の並び順（版番号の降順）の先頭。`sort=\"asc\"` を指定した場合は\n`versionNo` が最大の版が最新版。\n\n本ツールは版のメタデータのみを返す。版のファイル本体が必要な場合は\n`download_document` を利用する。\n\n更新者はアカウントIDのみを返す。氏名が必要な場合は `list_account` で引く。ただし\n相手方が編集した版はワークスペースのアカウントではないため引けないことがある。\n\n版更新コメントは未入力の版では null。HTMLテンプレート契約書の版更新コメントには\n対応していないため null となる。\n\nアクセス権限がない場合は 403、契約書が存在しない場合は 404 が API から返る。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "契約書ID（UUID形式の文字列）。",
+            "type": "string"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "取得対象のページ番号。省略時は1。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1ページあたりの取得件数。省略時は10、最大100。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "版番号の並び順。省略時は desc（降順＝先頭が最新版）。"
+          }
+        },
+        "required": [
+          "document_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "versions": {
+            "type": "array",
+            "description": "契約書の版一覧。既定では版番号の降順のため、先頭の要素が最新版。",
+            "items": {
+              "type": "object",
+              "properties": {
+                "versionNo": {
+                  "type": "integer",
+                  "description": "版番号（1始まり）。値が最大の版が最新版。"
+                },
+                "updatedBy": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "版を更新したアカウントID。氏名が必要な場合は list_account で引く。相手方が編集した版ではメールアドレスが入る場合があり、EASY締結による版では null。"
+                },
+                "updatedAt": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time",
+                  "description": "版の更新日時（ISO 8601）。"
+                },
+                "comment": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "版更新時に入力されたコメント（変更理由）。未入力の版では null。"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "その契約書が持つ版の総件数"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "create_document_from_uploaded_file",
+      "description": "署名付きURLでアップロード済みのファイルから契約書を作成し、画面からアップロードした場合と同じく\nAI-OCR または Contract Automation を開始する。\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して契約書リソースを作成する。\n\n`contract_property_id` には `list_contract_property` で取得した契約項目IDを指定する。\n指定した場合はその契約項目の Contract Automation（定型）、省略した場合は非定型の\nContract Automation の対象になる。\n\n## 作成後の処理\n契約書の作成後、ワークスペースの設定に応じて次のどちらかを行い、結果を `ai_ocr` と\n`contract_automation` で返す。\n- AI-OCR が有効な場合: AI-OCR を開始する（`ai_ocr`=started、`contract_automation`=waiting_for_ai_ocr）。\n  読み取りの完了は待たない。読み取りが完了すると、Contract Automation が設定されていれば自動で始まる。\n- AI-OCR が無効な場合: Contract Automation を開始する（`ai_ocr`=not_enabled）。\n  `contract_automation` は started（開始した）または not_configured（設定されていないため始まらない）。\n\n作成後の処理に失敗してもエラーにはせず、`document_id` に加えて `failed_step` と `api_error` を返す。\n契約書は作成済みのため、結果がどの値でもこのツールを再実行しない（再実行すると契約書がもう1件作成される）。\n`message` の内容をユーザーに伝え、必要に応じて CLM 画面で契約書を確認してもらう。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "upload_id": {
+            "description": "get_upload_urlツールで取得したアップロードID（S3オブジェクトキー）",
+            "type": "string"
+          },
+          "file_name": {
+            "description": "アップロードしたファイル名（拡張子を含む）",
+            "type": "string"
+          },
+          "folder_id": {
+            "description": "格納先フォルダID(UUID)",
+            "type": "string"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当者アカウントID(UUID)"
+          },
+          "contract_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約項目ID(UUID)。list_contract_property で取得する。省略した場合は非定型の Contract Automation の対象になる"
+          }
+        },
+        "required": [
+          "upload_id",
+          "file_name",
+          "folder_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "description": "作成された契約書ID"
+          },
+          "ai_ocr": {
+            "type": "string",
+            "enum": [
+              "started",
+              "not_enabled",
+              "not_started",
+              "unknown"
+            ],
+            "description": "AI-OCR の開始状況。started: 開始した、not_enabled: ワークスペースで AI-OCR が無効、not_started: 開始できなかった、unknown: 開始できたか確認できなかった"
+          },
+          "contract_automation": {
+            "type": "string",
+            "enum": [
+              "waiting_for_ai_ocr",
+              "started",
+              "not_configured",
+              "not_started",
+              "unknown"
+            ],
+            "description": "Contract Automation の開始状況。waiting_for_ai_ocr: AI-OCR の完了後、設定されていれば自動で始まる、started: 開始した、not_configured: 設定されていないため始まらない、not_started: 開始していない、unknown: 開始できたか確認できなかった"
+          },
+          "failed_step": {
+            "type": "string",
+            "enum": [
+              "ai_ocr",
+              "me",
+              "contract_automation"
+            ],
+            "description": "作成後の処理で失敗した手順（失敗時のみ）"
+          },
+          "api_error": {
+            "type": "object",
+            "description": "作成後の処理で失敗した API の応答（失敗時のみ）",
+            "properties": {
+              "status_code": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "HTTP ステータスコード。ネットワークエラー・タイムアウトの場合は null"
+              },
+              "body": {
+                "description": "API のレスポンスボディ。ネットワークエラー・タイムアウトの場合はエラー内容"
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（契約書を作成できなかった場合のみ）"
+          },
+          "message": {
+            "description": "契約書を作成できた場合は、作成後の処理の結果をユーザーに伝える文言。作成できなかった場合はエラーメッセージ"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "update_document_version",
+      "description": "指定した契約書の版を、アップロード済みの新しいファイルで更新する。\n\n事前に get_upload_url で取得した curl コマンドでファイルをアップロード済みである\n必要がある。内部で 2 段階の API コールを実行する:\n1. POST /temporary-files へファイルを一時アップロード\n2. POST /documents/{document_id}/versions で版を更新\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "契約書ID(UUID)",
+            "type": "string"
+          },
+          "upload_id": {
+            "description": "get_upload_url で取得したアップロード ID（S3オブジェクトキー）。",
+            "type": "string"
+          },
+          "file_name": {
+            "description": "アップロードしたファイル名（拡張子を含む）",
+            "type": "string"
+          },
+          "comment": {
+            "description": "文書変更の要点（4000 文字以内）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "upload_id",
+          "file_name",
+          "comment"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_folder",
+      "description": "フォルダの一覧を取得する。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "root_folder_only": {
+            "default": false,
+            "description": "最上位階層のフォルダのみを取得するか。",
+            "type": "boolean"
+          },
+          "folder_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定されたフォルダ内を取得対象とする（UUID形式）。省略時はアクセス可能なすべてのフォルダを取得する。"
+          },
+          "keyword": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定されたキーワードを名称に含むフォルダを取得する。"
+          },
+          "page": {
+            "default": 1,
+            "description": "取得対象のページ番号",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "page_size": {
+            "default": 10,
+            "description": "1ページあたりの取得件数",
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "updatedAt",
+                  "name"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "並び替えキー"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "並び順"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "folders": {
+            "type": "array",
+            "description": "フォルダ一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "folderId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "フォルダID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "フォルダ名"
+                },
+                "accessPermissions": {
+                  "type": "array",
+                  "description": "アクセス権限一覧",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "subjectType": {
+                        "type": "string",
+                        "enum": [
+                          "ACCOUNT",
+                          "TEAM"
+                        ],
+                        "description": "アカウントもしくはチーム"
+                      },
+                      "subjectId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "アカウントもしくはチームのID"
+                      },
+                      "subjectName": {
+                        "type": "string",
+                        "description": "アカウントもしくはチームの名前"
+                      }
+                    }
+                  }
+                },
+                "accessControlEnabled": {
+                  "type": "boolean",
+                  "description": "アクセス権限設定有無（true:accessPermissionsに含まれるアカウント／チームのみアクセス可能、false:誰でもアクセス可能）"
+                },
+                "parentFolderId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "親フォルダID。ない場合は最上位フォルダを表す"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "作成日時"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "更新日時"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "create_folder",
+      "description": "フォルダを作成する。\n作成前に list_folder で同じ親フォルダの下に同名のフォルダがないか確認し、ある場合は新しく作るか既存を使うかをユーザーに確認する。\n\n## エラーケース\n- フォルダ名が不正（`folder_name_*`）の場合は、別の名前をユーザーに確認する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「フォルダ > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "フォルダ名（1〜150文字）。ダブルクォート・シングルクォート・バックスラッシュ・ドル記号は使用できない。",
+            "maxLength": 150,
+            "minLength": 1,
+            "type": "string"
+          },
+          "parent_folder_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "格納先の親フォルダID（UUID形式）。省略すると、既定の場所（general）の最上位に作成する。"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "成功時は success"
+          },
+          "folderId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid",
+            "description": "作成したフォルダID"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "update_folder",
+      "description": "フォルダ名とアクセス権限を更新する。指定した項目だけ更新し、省略した項目は変更しない。\n\nname と access_permissions の少なくとも一方を指定する。\n\n## 実行者がアクセスできなくなる場合\n- access_permissions に実行者自身も実行者の所属チームも含まれない場合は、更新せずに\n  `self_removal_requires_confirmation` を返す。実行するとこのフォルダにアクセスできなくなることをユーザーに伝えて確認し、\n  了承された場合だけ confirm_self_removal=true で呼び直す。\n- 空リスト（親フォルダの権限に戻す）はこの確認の対象外。親フォルダにアクセスできず、このフォルダの個別設定だけで\n  アクセスしている場合は、戻すとアクセスできなくなるため、その可能性があるときは実行前にユーザーに確認する。\n\n## エラーケース\n- フォルダ名が不正（`folder_name_*`）の場合は、別の名前をユーザーに確認する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「フォルダ > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "folder_id": {
+            "description": "更新するフォルダID（UUID形式）",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "新しいフォルダ名（1〜150文字）。省略時は変更しない。"
+          },
+          "access_permissions": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "アクセス権限。各要素は {\"subject_type\": \"ACCOUNT\" または \"TEAM\", \"subject_id\": アカウントまたはチームのID}。指定した内容で全件置き換わる。空リストを指定すると親フォルダの権限を引き継ぐ状態に戻す。省略時は変更しない。"
+          },
+          "confirm_self_removal": {
+            "default": false,
+            "description": "実行者自身も実行者の所属チームも含まない access_permissions を指定する場合に、ユーザーの了承を得たうえで true にする。通常は指定しない。",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "folder_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "成功時は success"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "create_signing_request",
+      "description": "ContractS SIGNによる電子締結依頼を発行する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "契約書ID（UUID）",
+            "type": "string"
+          },
+          "steps": {
+            "description": "締結ステップのリスト",
+            "items": {
+              "properties": {
+                "type": {
+                  "description": "締結ステップ種類",
+                  "enum": [
+                    "SIGNING_STEP",
+                    "CONFIRM_STEP"
+                  ],
+                  "type": "string"
+                },
+                "signLocation": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "x": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "y": {
+                          "anyOf": [
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        },
+                        "page": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null
+                        }
+                      },
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "署名位置"
+                },
+                "partyPosition": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "契約上の立場。SIGNING_STEP の場合に入力"
+                },
+                "stepAssignee": {
+                  "oneOf": [
+                    {
+                      "properties": {
+                        "type": {
+                          "const": "AccountParticipant",
+                          "type": "string"
+                        },
+                        "accountId": {
+                          "description": "アカウントID",
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "accountId"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "const": "GuestParticipant",
+                          "type": "string"
+                        },
+                        "name": {
+                          "description": "氏名",
+                          "type": "string"
+                        },
+                        "companyName": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "会社名"
+                        },
+                        "department": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "所属部署"
+                        },
+                        "position": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "役職"
+                        },
+                        "honorific": {
+                          "description": "敬称",
+                          "enum": [
+                            "SAMA",
+                            "ONCHU",
+                            "DONO",
+                            "SAN",
+                            "EN_SAN",
+                            "NOTHING"
+                          ],
+                          "type": "string"
+                        },
+                        "language": {
+                          "description": "利用言語",
+                          "enum": [
+                            "JAPANESE",
+                            "ENGLISH"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name",
+                        "honorific",
+                        "language"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "requestMeans": {
+                  "description": "締結依頼手段",
+                  "oneOf": [
+                    {
+                      "properties": {
+                        "type": {
+                          "const": "MailRequest",
+                          "type": "string"
+                        },
+                        "mailSubject": {
+                          "default": "契約書への署名依頼が届いています",
+                          "description": "メールの件名",
+                          "maxLength": 200,
+                          "type": "string"
+                        },
+                        "mailBody": {
+                          "default": "契約書への署名依頼が届いています。契約内容のご確認をお願いします",
+                          "description": "依頼メールの本文",
+                          "type": "string"
+                        },
+                        "mailAddress": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "メールアドレス"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "const": "UrlRequest",
+                          "type": "string"
+                        },
+                        "notification": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "申し送り事項"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "properties": {
+                        "type": {
+                          "const": "EasyRequest",
+                          "type": "string"
+                        },
+                        "notification": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "default": null,
+                          "description": "申し送り事項"
+                        }
+                      },
+                      "required": [
+                        "type"
+                      ],
+                      "type": "object"
+                    }
+                  ]
+                },
+                "viewers": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "oneOf": [
+                          {
+                            "properties": {
+                              "type": {
+                                "const": "GuestViewer",
+                                "type": "string"
+                              },
+                              "name": {
+                                "description": "氏名",
+                                "type": "string"
+                              },
+                              "mailAddress": {
+                                "description": "メールアドレス",
+                                "type": "string"
+                              },
+                              "companyName": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null,
+                                "description": "会社名"
+                              },
+                              "department": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null,
+                                "description": "所属部署"
+                              },
+                              "position": {
+                                "anyOf": [
+                                  {
+                                    "type": "string"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "default": null,
+                                "description": "役職"
+                              },
+                              "honorific": {
+                                "description": "敬称",
+                                "enum": [
+                                  "SAMA",
+                                  "ONCHU",
+                                  "DONO",
+                                  "SAN",
+                                  "EN_SAN",
+                                  "NOTHING"
+                                ],
+                                "type": "string"
+                              },
+                              "language": {
+                                "description": "利用言語",
+                                "enum": [
+                                  "JAPANESE",
+                                  "ENGLISH"
+                                ],
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "name",
+                              "mailAddress",
+                              "honorific",
+                              "language"
+                            ],
+                            "type": "object"
+                          },
+                          {
+                            "properties": {
+                              "type": {
+                                "const": "AccountViewer",
+                                "type": "string"
+                              },
+                              "accountId": {
+                                "description": "アカウントID",
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "accountId"
+                            ],
+                            "type": "object"
+                          }
+                        ]
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "submitDocumentRequests": {
+                  "anyOf": [
+                    {
+                      "items": {
+                        "properties": {
+                          "handWritten": {
+                            "default": false,
+                            "type": "boolean"
+                          }
+                        },
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "handWritten": {
+                  "default": false,
+                  "description": "手書きサイン可否。SIGNING_STEP の場合に入力",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "type",
+                "stepAssignee",
+                "requestMeans"
+              ],
+              "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "snooze_interval": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DISABLED",
+                  "ONE_DAY",
+                  "ONE_WEEK",
+                  "TWO_WEEK"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "締結依頼の自動再送信間隔。DISABLED: 自動再送しない（デフォルト）、ONE_DAY: 1日毎、ONE_WEEK: 1週間毎、TWO_WEEK: 2週間毎"
+          },
+          "shared_file_ids": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有ファイルID(UUID)の配列"
+          },
+          "external_key": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "他システムとの関連付けキー"
+          }
+        },
+        "required": [
+          "document_id",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "signing_request_id": {
+            "type": "string",
+            "description": "締結依頼ID"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "complete_signing_with_uploaded_file",
+      "description": "紙（書面）・その他電子締結で締結済みの契約書PDFを登録し、契約書を締結済みにする。\n\n`get_upload_url`ツールで取得した`curl_command`を実行して締結済みのPDFをアップロードした後、\nこのツールを呼び出す。PDF以外のファイルは指定できない。\n締結済みにする操作は取り消せないため、契約書IDは `list_documents` で特定する\n（ユーザーから契約書画面のURLを受け取った場合は末尾の契約書IDを使う）。\n締結できる契約書は statuses=[\"CREATING\", \"APPROVAL_COMPLETE\", \"SIGNING_REJECT\", \"SIGNING_PROGRESS\"]\nで絞り込める（SIGNING_PROGRESS は紙・その他電子締結で進行中のものに限る）。\n候補が複数ある、または確信が持てない場合は、実行前に契約書名・当事者・ステータスを示して\nユーザーに確認する。\nContractS SIGN による電子締結依頼を発行する場合は `create_signing_request` を使う。\n紙・その他電子締結で既に締結進行中の契約書も、そのまま締結済みにできる。\nこの場合、電子締結サービス名と external_key は進行中の締結依頼の値が使われる（戻り値で確認できる）。\nただし進行中の締結手段・依頼元が指定と異なる場合は signing_request_mismatch エラーになる。\n締結済み・承認未完了・ContractS SIGN 等で締結進行中の契約書はエラーになる。\n403 は、契約書へのアクセス権限がない場合と、下の「必要な権限」が許可されていない場合に返る。\n404 は契約書が存在しないことを表す。403・404 は再試行しても成功しない。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」と「締結管理 > 締結 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 「締結 > 作成」だけが許可されている場合は、締結依頼を作成したあとに締結完了で 403 になり、契約書は締結進行中のまま残る。\n  「締結 > 更新」が付与されたあとに再実行すれば、締結を完了できる。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "締結済みにする契約書ID（UUID形式の文字列）",
+            "type": "string"
+          },
+          "upload_id": {
+            "description": "get_upload_urlツールで取得したアップロードID（S3オブジェクトキー）",
+            "type": "string"
+          },
+          "file_name": {
+            "description": "アップロードした締結済み契約書のファイル名（拡張子 .pdf を含む）",
+            "type": "string"
+          },
+          "contract_means": {
+            "description": "締結手段。PAPER_SIGN: 紙（書面）締結、OTHER_ELECTRONIC_SIGN: その他電子締結",
+            "enum": [
+              "PAPER_SIGN",
+              "OTHER_ELECTRONIC_SIGN"
+            ],
+            "type": "string"
+          },
+          "requested_by": {
+            "default": "OWN",
+            "description": "締結依頼元。OWN: 自社から依頼（デフォルト）、COUNTER_PARTY: 相手方から依頼",
+            "enum": [
+              "OWN",
+              "COUNTER_PARTY"
+            ],
+            "type": "string"
+          },
+          "electronic_signature_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "利用した電子締結サービス名。contract_means が OTHER_ELECTRONIC_SIGN の場合は必須"
+          },
+          "external_key": {
+            "anyOf": [
+              {
+                "maxLength": 150,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "他システムとの関連付けキー"
+          }
+        },
+        "required": [
+          "document_id",
+          "upload_id",
+          "file_name",
+          "contract_means"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "description": "締結済みにした契約書ID"
+          },
+          "status": {
+            "type": "string",
+            "description": "契約書ステータス（成功時は 'SIGNING_COMPLETE'）"
+          },
+          "contract_means": {
+            "type": "string",
+            "description": "適用された締結手段（PAPER_SIGN / OTHER_ELECTRONIC_SIGN）"
+          },
+          "used_existing_signing_request": {
+            "type": "boolean",
+            "description": "既に締結進行中だった締結依頼を完了させた場合 true"
+          },
+          "electronic_signature_service_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "適用された電子締結サービス名（その他電子締結の場合）"
+          },
+          "external_key": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "締結依頼に設定されている外部キー"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          },
+          "note": {
+            "type": "string",
+            "description": "契約書の状態と次の対応（締結完了に失敗した場合のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_account",
+      "description": "アカウントの一覧を取得する。\n\nids / name / mail / external_id は AND 条件で絞り込まれる（すべての条件を満たすアカウントの積集合）。\nname / mail は部分一致、external_id は完全一致。\n論理削除されたアカウントは返されない。停止中アカウントは invalid=true として返される。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "アカウントIDリスト（カンマ区切りUUID文字列、最大100件）。指定したIDのアカウントを取得する。"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "アカウント名の部分一致検索文字列"
+          },
+          "mail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "メールアドレスの部分一致検索文字列"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "外部IDの完全一致検索文字列（SCIM等の外部システム連携で利用する識別子）"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "updatedAt",
+                  "name"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "並び替えキー"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "並び順"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "array",
+            "description": "アカウント一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "アカウントID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "アカウント名"
+                },
+                "mail": {
+                  "type": "string",
+                  "description": "メールアドレス"
+                },
+                "division": {
+                  "type": "string",
+                  "description": "所属部署"
+                },
+                "loginId": {
+                  "type": "string",
+                  "description": "ログインID"
+                },
+                "lastLoginAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "最終ログイン日時"
+                },
+                "authorityProfile": {
+                  "type": "object",
+                  "description": "アタッチされている権限プロファイル",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "権限プロファイルID"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "権限プロファイル名"
+                    }
+                  }
+                },
+                "externalId": {
+                  "type": "string",
+                  "description": "外部ID（SCIM等の外部システム連携で利用する識別子）"
+                },
+                "invalid": {
+                  "type": "boolean",
+                  "description": "無効（停止中）かどうか"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "description": "作成ユーザー"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "作成日時"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "description": "更新ユーザー"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "更新日時"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_team",
+      "description": "チームの一覧を取得する。\n\nids / name / external_id / member_account_id は AND 条件で絞り込まれる（すべての条件を満たすチームの積集合）。\nname は部分一致、external_id は完全一致、member_account_id は指定アカウントが所属するチームを取得する。\nteamMembers には論理削除されていない現所属メンバーのみが含まれる。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "チームIDリスト（カンマ区切りUUID文字列、最大100件）。指定したIDのチームを取得する。"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "チーム名の部分一致検索文字列"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "外部IDの完全一致検索文字列（SCIM等の外部システム連携で利用する識別子）"
+          },
+          "member_account_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "指定したアカウントが所属しているチームを検索する（アカウントID、UUID形式）。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "updatedAt",
+                  "name"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "createdAt",
+            "description": "並び替えキー"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": "desc",
+            "description": "並び順"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "teams": {
+            "type": "array",
+            "description": "チーム一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "チームID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "チーム名"
+                },
+                "color": {
+                  "type": "string",
+                  "enum": [
+                    "GRAY_LIGHT",
+                    "GRAY_DARK",
+                    "RED",
+                    "PINK",
+                    "ORANGE",
+                    "YELLOW",
+                    "LIME",
+                    "GREEN",
+                    "TEAL",
+                    "SKY_BLUE",
+                    "BLUE",
+                    "INDIGO",
+                    "PURPLE",
+                    "MAGENTA",
+                    "RASPBERRY",
+                    "CRIMSON"
+                  ],
+                  "description": "チームアイコンの背景カラー（色名 Enum）"
+                },
+                "treatAsPosition": {
+                  "type": "boolean",
+                  "description": "職位チームかどうか"
+                },
+                "externalId": {
+                  "type": "string",
+                  "description": "外部ID（SCIM等の外部システム連携で利用する識別子）"
+                },
+                "teamMembers": {
+                  "type": "array",
+                  "description": "チームメンバーの slim な参照リスト（論理削除済みアカウントを除く）。詳細が必要な場合は list_account を別途呼ぶ。",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "アカウントID"
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "アカウント名"
+                      }
+                    }
+                  }
+                },
+                "createdBy": {
+                  "type": "string",
+                  "description": "作成ユーザー"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "作成日時"
+                },
+                "updatedBy": {
+                  "type": "string",
+                  "description": "更新ユーザー"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "更新日時"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "search_references",
+      "description": "【非推奨】参照先（親）契約書の候補を検索する。\n\nこのツールは後継の `search_documents` に置き換えられました。可能な限り `search_documents` を使用してください。\n既存クライアント互換のため残していますが、新規利用は非推奨です。\n\nテキストとの類似度に基づいて参照先契約書の候補を返す。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "ドラフト中の契約書が参照する契約書を探すためのテキストを1000文字以内で指定する。いずれの当事者間でいつ締結された何の契約書かを表すテキストであるとベクトル検索にヒットさせやすい。",
+            "type": "string"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "上限件数。省略時は10件、最大50件。"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "references": {
+            "type": "array",
+            "description": "参照先（親）契約書の検索結果（候補）リスト",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contractId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "契約ID"
+                },
+                "documentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "契約書ID"
+                },
+                "documentTitle": {
+                  "type": "string",
+                  "description": "契約書名"
+                },
+                "parties": {
+                  "type": "array",
+                  "description": "当事者リスト",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "position": {
+                        "type": "string",
+                        "description": "契約上の立場"
+                      },
+                      "name": {
+                        "type": "string",
+                        "description": "当事者名"
+                      }
+                    }
+                  }
+                },
+                "signatureDate": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "締結日"
+                },
+                "effectiveDate": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "契約開始日"
+                },
+                "score": {
+                  "type": "number",
+                  "description": "類似度スコア（値が大きいほど類似度が高い）"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "set_parent_contract",
+      "description": "指定した契約に親契約（基本契約）を設定し、契約の親子関係を登録する。\n\n`contract_id` の契約を子として、`parent_contract_id` の契約を親（基本契約）に紐付ける。\n\n## エラーケース\n- 親契約を設定できない場合: `can_not_set_parent_contract`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "contract_id": {
+            "description": "親契約を設定する対象の子契約のID（UUID）。",
+            "type": "string"
+          },
+          "parent_contract_id": {
+            "description": "親契約（基本契約）に設定する契約ID（UUID）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id",
+          "parent_contract_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "search_documents",
+      "description": "ドラフト契約書本文または既存契約書を基準に、意味的に類似する契約候補を検索するtop-k検索ツール。\n\n当事者、契約ステータス、日付、自動更新、更新拒絶通知期限など、\n契約台帳の構造化項目だけで回答できる依頼には使用しない。\nその場合は list_metadata_version_contract を使用する。\n\n取得件数に上限があるため、網羅検索には使用しない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "類似契約検索の基準となるドラフト契約書本文（最大100000文字）。契約台帳の検索条件やユーザーの質問文は指定しない。text と document_id はいずれか一方を指定する（両方指定時は document_id を優先）。"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "検索の基準とする既存契約書ID（CLM登録済み）。text と document_id はいずれか一方を指定する（両方指定時は document_id を優先）。"
+          },
+          "party_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "当事者名フィルター（部分一致）。"
+          },
+          "contract_property_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約類型（契約項目）IDフィルター。"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約ステータスフィルター（複数指定可）。指定可能な値は CONTRACTED（契約中）と TERMINATION（契約終了）。未指定時は絞り込まない（失効済みを含む全ステータスが対象）。"
+          },
+          "score_threshold": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.1,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "スコアの下限しきい値。これ未満の候補を除外する。未指定時は足切りを行わない。スコアはベクトル類似度で値が大きいほど類似するが、スケールや妥当なしきい値は埋め込みモデル・インデックス設定に依存し普遍的な基準は無いため、まず未指定で実行して返却スコアの分布を見てから調整するのを推奨。"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "maximum": 50,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "取得件数の上限。省略時は10件、最大50件。"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "contracts": {
+            "type": "array",
+            "description": "契約書検索の結果（契約単位・類似度スコアの降順）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contractId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "契約ID"
+                },
+                "documentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "検索にヒットした契約書ID。"
+                },
+                "documentTitle": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "契約書名"
+                },
+                "contractPurpose": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "契約の目的の要約（最大200字。未生成の場合はnull）"
+                },
+                "contractStatus": {
+                  "type": "string",
+                  "description": "契約ステータス（NO_CONTRACT / CONTRACTED / TERMINATION）"
+                },
+                "contractBaseMetadata": {
+                  "type": "object",
+                  "description": "契約基本メタデータ（当事者・契約開始日/終了日・金額など）",
+                  "additionalProperties": true
+                },
+                "score": {
+                  "type": "number",
+                  "description": "類似度スコア（値が大きいほど類似度が高い）"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_metadata_version_contract",
+      "description": "契約台帳の構造化条件検索・網羅検索に使う第一選択ツール。\n\n自然言語の依頼に、当事者、契約ステータス、日付、自動更新、\n更新拒絶通知期限などの台帳項目が含まれる場合は本ツールを使用する。\n\n網羅的な結果が必要な場合は total_count を確認し、page を増やして全ページを取得する。\n\n自動抽出メタデータ（契約金額、支払条件、管轄裁判所など、固定項目にない情報）を条件にする場合は\nmetadata を指定する。キーはIDで指定するため、先に list_contract_metadata_key でキーIDを取得する。\n指定できる値のフィールドはキーの型で決まり、型と一致しないフィールドを指定すると400になる。\n\n更新拒絶通知期限は、contractBaseMetadata.endDate から\ncontractBaseMetadata.nonRenewalDeadlinePeriod.amount を\n同 period.unit（DAY / MONTH / YEAR）に従って差し引いて算出する。\n必要な値が未設定の場合は判定不能として扱う。\n\nこの用途では search_documents や契約本文取得を行わない。\nsearch_documents はドラフト本文または既存契約書との意味的な類似性が必要な場合だけ使用する。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "取得対象のページ番号。省略時は1。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1ページあたりの取得件数。省略時は10、最大100。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "ソート対象。originalDocumentTitle / effectiveDate / endDate / createDate を指定する。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び順。ASC または DESC を指定する。"
+          },
+          "parties": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "当事者名の部分一致条件（複数指定可）。複数値はAPIへカンマ区切りで渡す。"
+          },
+          "party_search_mode": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "複数の当事者条件を結合する検索モード（AND / OR）。省略時はAND。"
+          },
+          "contract_status": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "NO_CONTRACT",
+                    "CONTRACTED",
+                    "TERMINATION"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約ステータス（複数指定可）。NO_CONTRACT / CONTRACTED / TERMINATION。"
+          },
+          "document_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約書名の部分一致条件。"
+          },
+          "contract_purpose": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約の目的の部分一致条件。"
+          },
+          "effective_date_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約開始日の下限（YYYY-MM-DD、境界を含む）。"
+          },
+          "effective_date_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約開始日の上限（YYYY-MM-DD、境界を含む）。"
+          },
+          "end_date_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約終了日の下限（YYYY-MM-DD、境界を含む）。"
+          },
+          "end_date_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約終了日の上限（YYYY-MM-DD、境界を含む）。"
+          },
+          "automatic_renewal": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "NOT_SET",
+                    "ENABLED",
+                    "DISABLED"
+                  ],
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "自動更新ステータス（複数指定可）。NOT_SET / ENABLED / DISABLED。"
+          },
+          "create_date_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約作成日の下限（YYYY-MM-DD、境界を含む）。"
+          },
+          "create_date_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約作成日の上限（YYYY-MM-DD、境界を含む）。"
+          },
+          "has_action_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "trueの場合、効力発生日が未設定で対応が必要な契約のみに絞り込む。"
+          },
+          "contract_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約ID（UUID）の完全一致条件。"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "発生履歴または変更履歴に含まれる契約書ID（UUID）の完全一致条件。"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "自動抽出メタデータの検索条件。\n\n1条件につきキーを1つ指定し、値の指定は1種類のみとする。\n値の指定を省略した場合は、そのキーの値が存在する契約に絞り込む（`exists=True` と同じ）。\n\n指定できる値のフィールドはキーの型（`list_contract_metadata_key` の `valueType`）で決まる。\n型と一致しないフィールドを指定した場合、APIは400を返す。",
+                  "properties": {
+                    "key_id": {
+                      "description": "契約メタデータキーID（UUID）。`list_contract_metadata_key` で取得する。",
+                      "type": "string"
+                    },
+                    "string_values": {
+                      "anyOf": [
+                        {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "文字列値（`STRING` のキーに指定可能）。複数指定した場合はOR条件。各値はカンマ区切りで連結してAPIへ送るため、カンマを含む値は分割される。"
+                    },
+                    "string_match": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "EXACT",
+                            "PARTIAL"
+                          ],
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "文字列の一致方法。EXACT（完全一致）/ PARTIAL（部分一致）。省略時はEXACT。`string_values` を指定した場合のみ有効。"
+                    },
+                    "number_from": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "数値の下限（`NUMBER` のキーに指定可能、境界を含む）。単位はキーの `unit` に従う。API側で単位換算は行わない。"
+                    },
+                    "number_to": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "数値の上限（`NUMBER` のキーに指定可能、境界を含む）。"
+                    },
+                    "date_from": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "日付の下限（`DATE` のキーに指定可能、YYYY-MM-DD、境界を含む）。"
+                    },
+                    "date_to": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "日付の上限（`DATE` のキーに指定可能、YYYY-MM-DD、境界を含む）。"
+                    },
+                    "boolean_value": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "真偽値（`BOOLEAN` のキーに指定可能、完全一致）。"
+                    },
+                    "exists": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "値の有無で絞り込む。Trueはそのキーの値が存在する契約、Falseはメタデータ生成が正常完了しているがそのキーの値が保存されていない契約。契約書にその条項が存在しないことを保証する条件ではない。"
+                    }
+                  },
+                  "required": [
+                    "key_id"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "自動抽出メタデータの検索条件（最大10件）。条件同士はAND。キーIDは list_contract_metadata_key で取得する。同じキーIDを複数の条件に指定することはできない。"
+          },
+          "include_matched_metadata": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Trueの場合、metadata の条件に一致したメタデータ値を各契約の matchedMetadata に含める。返るのは metadata に指定したキーのうち、その契約が持つ値のみ。全メタデータは返らない。"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "contracts": {
+            "type": "array",
+            "description": "検索条件に一致した契約メタデータの一覧（APIレスポンスをそのまま返す）",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "検索条件に一致した契約の総件数"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_related_contracts",
+      "description": "契約の親子関係（基本契約を起点とした関連契約ツリー）を取得する。\n\n指定した契約に紐づく基本契約（親契約）を起点に、ネスト構造\n（基本契約 → 個別契約（子契約） → 変更契約書（変更履歴））でツリーを返す。\n\n親契約が設定されていない等で関連契約が存在しない場合は、\n`parentContract` が null、`childContracts` が空配列となる。\n\n## エラーケース\n- 指定した契約IDが存在しない場合: `resource_not_found`",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "contract_id": {
+            "description": "関連契約ツリーを取得する起点の契約ID（UUID）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "parentContract": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "基本契約（親契約）の情報。親契約が存在しない場合はnull",
+            "properties": {
+              "contractId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "契約ID。アクセス不可の場合はnull"
+              },
+              "contractName": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "契約名。アクセス不可の場合はnull"
+              },
+              "contractStatus": {
+                "type": "string",
+                "description": "契約ステータス（NO_CONTRACT / CONTRACTED / TERMINATION）"
+              },
+              "effectiveDate": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date",
+                "description": "契約開始日"
+              },
+              "accessible": {
+                "type": "boolean",
+                "description": "この契約にアクセス可能か"
+              },
+              "documentId": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid",
+                "description": "発生履歴の契約書ID。アクセス不可の場合はnull"
+              },
+              "renewalHistories": {
+                "type": "array",
+                "description": "変更履歴（変更契約書）のリスト",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "historyId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "履歴ID"
+                    },
+                    "documentId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "契約書ID"
+                    },
+                    "effectiveDate": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date",
+                      "description": "効力発生日"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "childContracts": {
+            "type": "array",
+            "description": "子契約（個別契約）のリスト。各要素は parentContract と同じ構造",
+            "items": {
+              "type": "object"
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "remove_parent_contract",
+      "description": "指定した契約に設定されている親契約（基本契約）を解除し、契約の親子関係を解消する。\n\n`contract_id` の契約に設定された親契約との紐付けを外す。\n\n## エラーケース\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "contract_id": {
+            "description": "親契約を解除する対象の子契約のID（UUID）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "contract_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_contract_metadata_key",
+      "description": "自動抽出メタデータのキー一覧を取得するツール。\n\nlist_metadata_version_contract の metadata で条件を指定する前に、このツールでキーIDを取得する。\nmetadata の指定はキー名ではなくキーID（keyId）で行うため、キー名しか分からない場合は\nsearch にキー名を渡して該当するキーを特定する。\n\nキーは利用頻度の高い順に返る。利用頻度はそのキーの値を持つ契約の件数で判定する。\n\nvalueType は指定できる条件のフィールドを決める。\nSTRING は stringValues と stringMatch、NUMBER は numberFrom / numberTo、\nDATE は dateFrom / dateTo、BOOLEAN は booleanValue に対応する。\n\nunit は NUMBER のキーが持つ単位。検索値はこの単位で指定する。API側で単位換算は行わないため、\n「1年」のような表現をキーの単位へ換算するのは呼び出し側の責務。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "取得対象のページ番号。省略時は1。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1ページあたりの取得件数。省略時は10、最大100。"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "キー名の部分一致条件。表記揺れを吸収するため、全角・半角や大文字・小文字、空白の違いは無視して照合される。"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "keys": {
+            "type": "array",
+            "description": "自動抽出メタデータのキー一覧（利用頻度の降順）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "keyId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "契約メタデータキーID。list_metadata_version_contract の metadata[n].key_id へ指定する"
+                },
+                "keyName": {
+                  "type": "string",
+                  "description": "キー名（例: 委託料）。表記揺れを吸収した代表表記"
+                },
+                "valueType": {
+                  "type": "string",
+                  "description": "値の型（STRING / NUMBER / DATE / BOOLEAN）。指定できる条件のフィールドがこの型で決まる"
+                },
+                "unit": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "値の単位（例: 円）。NUMBER 以外、および単位を持たないキーの場合はnull"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "検索条件に一致したキーの総件数"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_contract_property",
+      "description": "ワークスペースの契約項目（契約類型）の一覧を取得する。\n\n`create_document_from_uploaded_file` の `contract_property_id` に指定する契約項目IDを調べるために使う。\n契約項目名と説明から候補を選び、候補が複数ある、または確信が持てない場合は\n契約項目名を示してユーザーに確認する。\n契約項目を指定せずに契約書を作成した場合は、非定型の Contract Automation の対象になる。\n\nワークスペースの契約項目を全件返す。テンプレートから作成された契約項目は含まない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "contract_properties": {
+            "type": "array",
+            "description": "契約項目の一覧（契約項目名の昇順）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "contractPropertyId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "契約項目ID"
+                },
+                "contractPropertyName": {
+                  "type": "string",
+                  "description": "契約項目名"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "契約項目の説明。未設定の場合は null"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "relate_contracts",
+      "description": "【非推奨】指定された複数の契約を関連付けする。\n\n## 副作用\n- 対象契約のうち、既に基本契約なしの関連契約グループに属している契約がある場合、\n  **そのグループ全体が今回の関連付け対象に吸収される**（指定外の契約まで巻き込まれる）。\n- 事前に対象契約の関連状況を確認することを推奨。\n\n## エラーケース\n- 既に他グループの基本契約配下にある契約を含む場合: `can_not_relate_contract`\n- 基本契約付きグループ同士を統合しようとした場合: `invalid_contract_relation`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "contract_ids": {
+            "description": "関連付けする契約IDのリスト（UUID、2件以上、重複不可）。リストに含まれる契約は同一の関連契約グループに統合される。",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 2,
+            "type": "array"
+          }
+        },
+        "required": [
+          "contract_ids"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "reset_related_contract",
+      "description": "【非推奨】指定された契約を関連契約グループから外す。\n\n## 副作用\n- 解除後、グループに残る契約が2件未満になる場合、**グループ自体が物理削除される**\n  （基本契約フラグも消滅する）。\n- 基本契約に指定された契約は本ツールでは解除不可（先に基本契約の解除が必要）。\n\n## エラーケース\n- 基本契約は関連解除不可: `can_not_reset_related_contract`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "related_contract_id": {
+            "description": "関連解除する契約ID（UUID）。基本契約として指定されている契約は対象外。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "related_contract_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_attachment_files",
+      "description": "契約書に添付されたファイルの一覧を取得する。\n\n添付ファイルのダウンロードには `attachmentFileId` が必要なため、\n`download_attachment` を使う前にこのツールでIDを取得する。\n各要素には添付先を示す `documentId` が含まれる。\n\n`document_id` を指定すると対象の契約書に絞り込む。省略した場合は取得できる\nすべての契約書を対象とする。閲覧権限のない契約書の添付ファイルは含まれない。\n\nコメントに添付されたファイルは対象に含まない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "絞り込み対象の契約書ID（UUID形式の文字列）。省略時は契約書で絞り込まない。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "取得対象のページ番号。省略時は1。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1ページあたりの取得件数。省略時は10、最大100。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "fileName"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び変え対象。省略時は createdAt（作成日時）。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び順。省略時は desc（降順）。"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "attachment_files": {
+            "type": "array",
+            "description": "添付ファイルのリスト",
+            "items": {
+              "type": "object",
+              "properties": {
+                "attachmentFileId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "添付ファイルID"
+                },
+                "documentId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "添付先の契約書ID"
+                },
+                "fileName": {
+                  "type": "string",
+                  "description": "添付ファイル名（拡張子込み）"
+                },
+                "createdBy": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "作成ユーザー"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "作成日時"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "条件に合致する添付ファイルの総件数"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "download_attachment",
+      "description": "指定された添付ファイルをダウンロードする。\n\n契約書の添付ファイル、契約書のコメントの添付ファイル、作成依頼タスクのコメントの\n添付ファイルを対象とする。契約書の添付ファイルIDは `list_attachment_files` で取得する。\n\n閲覧権限がない場合は403となる。上記以外のコメントの添付ファイルは閲覧可否を\n判定できないため404となる。いずれも添付ファイルIDの誤りではないため、\n再試行しても成功しない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "attachment_file_id": {
+            "description": "添付ファイルID（UUID形式の文字列）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attachment_file_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "description": "ダウンロードしたファイル名"
+          },
+          "download_url": {
+            "type": "string",
+            "description": "有効期限付きダウンロードURL"
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "URLの有効期限（秒）"
+          },
+          "size": {
+            "type": "integer",
+            "description": "ファイルサイズ（バイト）"
+          },
+          "content_type": {
+            "type": "string",
+            "description": "ファイルのContent-Type"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "upload_attachment",
+      "description": "署名付きURLでアップロード済みのファイルを契約書の添付ファイルとして登録する。\n\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して添付ファイルを登録する。\n登録した添付ファイルのIDは `list_attachment_files` で取得できる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 添付ファイル > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "添付先の契約書ID（UUID形式の文字列）。",
+            "type": "string"
+          },
+          "upload_id": {
+            "description": "get_upload_urlツールで取得したアップロードID（S3オブジェクトキー）",
+            "type": "string"
+          },
+          "file_name": {
+            "description": "アップロードしたファイル名（拡張子を含む）",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "upload_id",
+          "file_name"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "document_id": {
+            "type": "string",
+            "description": "添付先の契約書ID"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "create_document_creation_request",
+      "description": "依頼・相談タスクを発行する。\n\n発行前に依頼フォームの項目一覧と照合し、必須項目が未入力の場合やフォームにない項目が\n指定された場合は発行せずにエラー（未入力の項目名を含む）を返す。\n添付ファイル（upload_ids）は発行前に登録し、発行後に発行したタスクへのコメントとして投稿する。\n\nUsage:\n    1. list_request_form で依頼フォーム一覧を取得し、usedDocumentCreationRequest=true のフォームから\n       フォーム名と説明（description）をもとに依頼内容に合うものを選ぶ。候補が複数ある・判断に迷う場合はユーザーにどのフォームを使うか確認すること。\n       requiredAttachmentFile=true のフォームは添付ファイルが必須、displayAttachmentFile=false のフォームには添付ファイルを指定できない。\n    2. get_request_form_properties で選んだフォームの項目一覧（項目ID・型・必須・選択肢）を取得する。\n    3. 担当者は、ユーザーから指定がなければ依頼フォームのデフォルト担当\n       （defaultAssigneeAccountIds / defaultAssigneeTeamIds）を指定する。デフォルト担当が未設定の\n       フォームでは、ユーザーに担当者を確認し、list_account / list_team で取得したIDを指定すること。\n    4. 添付ファイルがある場合は、ファイルごとに get_upload_url で返された curl_command を実行してアップロードし、\n       返された upload_id を upload_ids に指定する。\n    5. 発行する前に、フォーム名・件名・依頼内容・担当者・各項目の入力値・添付ファイルのファイル名をユーザーに提示して確認を取ること。\n       値を推測で補完して発行しないこと。required=true の項目と、フォームで必須とされている\n       期限（requiredDueDate）・依頼内容（requiredTaskContent）・共有者（requiredSharer）・添付ファイル（requiredAttachmentFile）は必ず入力する。\n    6. 本ツールで発行し、返された taskId をユーザーに伝える。note が返された場合はタスクは発行済みで添付ファイルだけ\n       投稿できていないため、再発行せずに note の案内に従って post_task_comment で添付すること。\n       アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n       upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 添付ファイルを指定する場合は、「コメント管理 > コメント > 作成」も許可されている必要がある。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_form_id": {
+            "description": "依頼フォームID（UUID）。list_request_form で取得した、依頼・相談で利用する（usedDocumentCreationRequest=true の）フォームのIDを指定する。",
+            "type": "string"
+          },
+          "name": {
+            "description": "依頼・相談名（タスク件名、75文字以内）。ユーザーから指定がなければ、依頼フォームのデフォルト件名（defaultTaskName）を使う。",
+            "maxLength": 75,
+            "minLength": 1,
+            "type": "string"
+          },
+          "assignee_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当アカウントIDリスト（カンマ区切りUUID文字列）。担当アカウント・担当チームの少なくとも一方は必須。ユーザーから指定がなければ、依頼フォームのデフォルト担当（defaultAssigneeAccountIds）を指定する。"
+          },
+          "assignee_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当チームIDリスト（カンマ区切りUUID文字列）。担当アカウント・担当チームの少なくとも一方は必須。ユーザーから指定がなければ、依頼フォームのデフォルト担当（defaultAssigneeTeamIds）を指定する。"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼内容（2000文字以内）。"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "期限（YYYY-MM-DD 形式）。"
+          },
+          "shared_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有アカウントIDリスト（カンマ区切りUUID文字列）。"
+          },
+          "shared_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有チームIDリスト（カンマ区切りUUID文字列）。"
+          },
+          "edit_limit": {
+            "default": false,
+            "description": "依頼者と担当者以外の編集を制限するか。",
+            "type": "boolean"
+          },
+          "property_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "依頼・相談の発行時に入力する項目値（当事者以外）。\n\npropertyId と、get_request_form_properties の valueField が示す値フィールドを1つ指定する。\n指定しない値フィールドは省略（または null）する。",
+                  "properties": {
+                    "propertyId": {
+                      "description": "項目ID（get_request_form_properties で取得した項目一覧の propertyId）。値は valueField が示す値フィールドに、inputHint の形式で指定する。",
+                      "type": "string"
+                    },
+                    "valueString": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "入力値（文字列）"
+                    },
+                    "valueNumber": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "入力値（数値）"
+                    },
+                    "valueDate": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "入力値（日付、YYYY-MM-DD 形式）"
+                    },
+                    "valueBoolean": {
+                      "anyOf": [
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "入力値（真偽値）"
+                    }
+                  },
+                  "required": [
+                    "propertyId"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼フォームの項目の入力値リスト（当事者以外）。get_request_form_properties で取得した項目一覧に含まれる項目のみ指定し、未入力の項目は含めない。"
+          },
+          "document_party_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "依頼・相談の発行時に入力する当事者（プリセット項目ID 14）の値。",
+                  "properties": {
+                    "position": {
+                      "description": "契約上の当事者の立場（例: 甲、乙）",
+                      "type": "string"
+                    },
+                    "companyName": {
+                      "description": "会社名または個人名",
+                      "type": "string"
+                    },
+                    "address": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "住所"
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "default": null,
+                      "description": "代表者名"
+                    }
+                  },
+                  "required": [
+                    "position",
+                    "companyName"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "当事者（プリセット項目ID 14）の入力値リスト。依頼フォームに当事者の項目がある場合のみ指定する。"
+          },
+          "upload_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "添付ファイルとして添付するファイルの upload_id のリスト（最大10件）。get_upload_url で取得し curl でアップロードした upload_id をそのまま指定する（ファイル名は upload_id から取り出す）。添付ファイルは、画面から発行した場合と同じく、発行したタスクへのコメントとして投稿される。"
+          }
+        },
+        "required": [
+          "request_form_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "発行した依頼・相談タスクのID"
+          },
+          "attachmentCommentId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "添付ファイルを投稿したコメントのID（添付ありで成功した場合のみ）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          },
+          "note": {
+            "type": "string",
+            "description": "タスクは発行済みで添付だけ失敗した場合の案内（該当時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_request_form",
+      "description": "依頼フォームの一覧を全件取得する。\n\n依頼フォームはタスクを発行する際の入力内容（件名・担当者・入力項目など）を定めたもの。\n用途の異なるフォームが混在して返るため、用途フラグ（usedDocumentCreationRequest / usedLegalCheck）で\n発行するタスクの種類に合うフォームを選ぶこと。そのうえで、フォーム名と説明（description）から\n依頼内容に合うフォームを選ぶ。説明が未設定（null）のフォームはフォーム名で判断する。候補が複数ある・判断に迷う場合は、\nフォーム名を提示してユーザーにどれを使うか確認すること。\n\n各フォームのデフォルト件名・デフォルト担当と、期限・依頼内容・共有者・添付ファイルの\n表示設定（displayDueDate / displayTaskContent / displaySharer / displayAttachmentFile）と\n必須設定（requiredDueDate / requiredTaskContent / requiredSharer / requiredAttachmentFile）も返す。\n必須設定が true の項目は発行時に必ず入力する。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "requestForms": {
+            "type": "array",
+            "description": "依頼フォーム一覧（全件、画面の表示順）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "requestFormId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "依頼フォームID"
+                },
+                "requestFormName": {
+                  "type": "string",
+                  "description": "依頼フォーム名"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "依頼フォームの説明（どのような依頼・相談に使うフォームか）。未設定の場合は null"
+                },
+                "usedDocumentCreationRequest": {
+                  "type": "boolean",
+                  "description": "依頼・相談タスクで利用するフォームか"
+                },
+                "usedLegalCheck": {
+                  "type": "boolean",
+                  "description": "契約審査タスクで利用するフォームか"
+                },
+                "defaultTaskName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "デフォルト件名"
+                },
+                "defaultAssigneeAccountIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "デフォルト担当アカウントID"
+                },
+                "defaultAssigneeTeamIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "デフォルト担当チームID"
+                },
+                "displayDueDate": {
+                  "type": "boolean",
+                  "description": "期限を入力する欄があるか"
+                },
+                "requiredDueDate": {
+                  "type": "boolean",
+                  "description": "期限が必須か"
+                },
+                "displayTaskContent": {
+                  "type": "boolean",
+                  "description": "依頼内容を入力する欄があるか"
+                },
+                "requiredTaskContent": {
+                  "type": "boolean",
+                  "description": "依頼内容が必須か"
+                },
+                "displaySharer": {
+                  "type": "boolean",
+                  "description": "共有者を入力する欄があるか"
+                },
+                "requiredSharer": {
+                  "type": "boolean",
+                  "description": "共有者が必須か"
+                },
+                "displayAttachmentFile": {
+                  "type": "boolean",
+                  "description": "添付ファイルを入力する欄があるか"
+                },
+                "requiredAttachmentFile": {
+                  "type": "boolean",
+                  "description": "添付ファイルが必須か"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "依頼フォームの総件数"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "get_request_form_properties",
+      "description": "依頼フォームの項目一覧（項目ID・項目名・型・必須・選択肢・入力する値フィールド）を取得する。\n\n依頼フォームを使ってタスクを発行する際に、項目の入力値と当事者の入力値を組み立てるために使う。\n各項目の valueField に入力する値フィールド名（当事者の場合は document_party_values）を、\ninputHint に入力値の形式を返す。\n\nUsage:\n    required=true の項目はユーザーに値を確認して必ず入力する。それ以外の項目はユーザーが指定したものだけ入力し、\n    値を推測で補完しないこと。valueField が null の項目は入力しない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_form_id": {
+            "description": "依頼フォームID（UUID）。list_request_form で取得した requestFormId を指定する。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "request_form_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "requestProperties": {
+            "type": "array",
+            "description": "項目一覧（position 昇順）",
+            "items": {
+              "type": "object",
+              "properties": {
+                "propertyId": {
+                  "type": "string",
+                  "description": "項目ID。項目の入力値の propertyId に指定する"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "項目名"
+                },
+                "propertyType": {
+                  "type": "string",
+                  "enum": [
+                    "TEXT",
+                    "SELECT",
+                    "INT",
+                    "DATE",
+                    "CHECKBOX",
+                    "PRESET"
+                  ],
+                  "description": "項目の型（プリセット項目は PRESET）"
+                },
+                "required": {
+                  "type": "boolean",
+                  "description": "必須の項目か"
+                },
+                "position": {
+                  "type": "integer",
+                  "description": "表示順"
+                },
+                "selectListItems": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "選択肢（SELECT の場合）"
+                },
+                "valueField": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "valueString",
+                    "valueNumber",
+                    "valueDate",
+                    "valueBoolean",
+                    "document_party_values",
+                    null
+                  ],
+                  "description": "入力する値フィールド名（valueString など）。当事者の場合は document_party_values。null の項目は入力する値フィールドが不明なため入力しない"
+                },
+                "inputHint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "入力値の形式・選択肢などの補足"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "update_request_form",
+      "description": "依頼フォームの設定（フォーム名・説明・デフォルト件名・デフォルト担当・利用するタスク種別・表示/必須の設定）を更新する。\n\n変更したい項目だけを指定する。指定しなかった項目は現在の設定のまま変わらない。\n依頼フォームの入力項目（get_request_form_properties で取得する項目）の編集には対応しない。\n\n## 注意\n- 更新は依頼フォームの現在の設定を取得してから、指定した項目だけを差し替えて保存する。\n  取得から保存までの間に画面で変更された内容は、取得時点の値に戻る。\n- 依頼フォームの設定はワークスペース全体に影響する（デフォルト担当を変えると依頼の届け先が変わる等）。\n  更新する前に、変更する項目と変更後の値をユーザーに確認すること。\n- 必須（required_*）を true にする項目は、表示（display_*）も true にする必要がある。\n- 利用するタスク種別（used_document_creation_request / used_legal_check）は、どちらか一方を true にする必要がある。\n\n## エラーケース\n- 更新する項目を1つも指定しない場合: `invalid_argument`（API は呼び出さない）\n- request_form_id が UUID 形式でない場合: `invalid_argument`（API は呼び出さない）\n- 表示しない項目を必須にした場合: `invalid_argument`（API は呼び出さない）\n- 利用するタスク種別がどちらも false になる場合: `invalid_argument`（API は呼び出さない）\n- 文字数の上限を超える場合: ツール入力の検証エラー（API は呼び出さない）\n- 依頼フォームが存在しない・他のワークスペースのフォームの場合: `api_error status_code: 404`\n- フォーム名が重複している、存在しない担当を指定した場合など: `api_error status_code: 400`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「ワークスペース管理 > 契約項目設定 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request_form_id": {
+            "description": "依頼フォームID（UUID）。list_request_form で取得した requestFormId を指定する。",
+            "type": "string"
+          },
+          "request_form_name": {
+            "anyOf": [
+              {
+                "maxLength": 50,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼フォーム名（1〜50文字）。ワークスペース内で重複不可。"
+          },
+          "default_task_name": {
+            "anyOf": [
+              {
+                "maxLength": 75,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "デフォルト件名（75文字以内）。空文字を指定すると未設定にする。"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼フォームの説明（500文字以内）。どのような依頼・相談に使うフォームかを記載する。空文字を指定すると説明を削除する。"
+          },
+          "default_assignee_account_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "デフォルト担当アカウントIDの一覧（指定した内容で置き換える）。空配列を指定すると未設定にする。"
+          },
+          "default_assignee_team_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "デフォルト担当チームIDの一覧（指定した内容で置き換える）。空配列を指定すると未設定にする。"
+          },
+          "used_document_creation_request": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼・相談タスクで利用するか。"
+          },
+          "used_legal_check": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "契約審査タスクで利用するか。"
+          },
+          "display_sharer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有者の入力欄を表示するか。"
+          },
+          "required_sharer": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有者を必須にするか（表示する場合のみ true にできる）。"
+          },
+          "display_due_date": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "期限の入力欄を表示するか。"
+          },
+          "required_due_date": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "期限を必須にするか（表示する場合のみ true にできる）。"
+          },
+          "display_task_content": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼内容の入力欄を表示するか。"
+          },
+          "required_task_content": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "依頼内容を必須にするか（表示する場合のみ true にできる）。"
+          },
+          "display_attachment_file": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "添付ファイルの入力欄を表示するか。"
+          },
+          "required_attachment_file": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "添付ファイルを必須にするか（表示する場合のみ true にできる）。"
+          }
+        },
+        "required": [
+          "request_form_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "requestFormId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "更新した依頼フォームID（成功時のみ）"
+          },
+          "updatedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "値が変わった項目名（API の項目名。成功時のみ）"
+          },
+          "requestForm": {
+            "type": "object",
+            "description": "更新後の依頼フォームの設定（成功時のみ）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/copilot/plugin/v2.4/schema.json",
+  "schema_version": "v2.4",
+  "name_for_human": "ContractS CLM",
+  "description_for_human": "ContractS CLMの契約・レビュータスクに接続します。",
+  "description_for_model": "Retrieve and manage contract review tasks, templates, and contract records from ContractS CLM.",
+  "namespace": "contractsclm",
+  "functions": [
+    {
+      "name": "get_me",
+      "description": "ログイン中のユーザー情報を取得する。"
+    },
+    {
+      "name": "get_upload_url",
+      "description": "ファイルアップロード用の署名付きURLを取得する。\nMCPがJSON-RPC2.0で設計されバイナリーの直接転送に対応していない代替策として使用する。\n返された`curl_command`をシェルで実行してファイルをアップロードし、\nその後、他ツールの`upload_id`パラメータに`upload_id`を、\n`file_name`パラメータにファイル名を設定する。\n複数ファイルを受け付けるツール（`upload_ids`パラメータを持つもの）では、`upload_id`をリストで指定し、\nファイル名は指定しない（`upload_id`から取り出される）。"
+    },
+    {
+      "name": "list_task",
+      "description": "タスクの一覧を取得する。\nUsage:\n    自身に割り当てられたレビュータスクを取得する場合は、以下3回の呼び出しを組み合わせて結果をマージする:\n      1. assigned_to_me=True, task_type=\"LEGAL_CHECK\", status=\"PROCESSING\"\n      2. assigned_to_me=True, task_type=\"OTHER\", name=\"レビュー\", status=\"PROCESSING\"\n      3. assigned_to_me=True, task_type=\"OTHER\", name=\"チェック\", status=\"PROCESSING\""
+    },
+    {
+      "name": "complete_task",
+      "description": "指定されたタスクを完了する。\n\n完了時フォームを持つタスクの場合は form_item_values で必須項目の入力値を指定する。\n入力値はタスクが保持するフォーム定義に対して検証され、未入力や型不一致があると\nAPI 側で 400 エラーとなる。フォームを持たないタスクでは form_item_values を省略する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "list_task_comment",
+      "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。"
+    },
+    {
+      "name": "post_task_comment",
+      "description": "タスクにコメントを投稿する。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    公開コメント（publication_limited=False）はタスクへの返信（replyTo）に対応しないため、新規コメントとして投稿される。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n\n## 限定公開コメント\n- publication_limited=True を指定すると、限定公開メンバーだけが閲覧できるコメントとして投稿する。\n  指定しなければ（False）公開コメントになる。\n- 限定公開コメントはタスクの限定公開スレッドにまとめられ、既存の限定公開コメントがあればその返信として保存される\n  （list_comment では起点コメントへの replyTo が付く）。\n- 実行アカウントが限定公開メンバーでない場合は 400 になり、再試行しても成功しない。限定公開メンバーへの追加を管理者に依頼するようユーザーに伝える。\n- メンション先が限定公開メンバーでない場合も 400 になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "post_document_comment",
+      "description": "契約書（契約書詳細の右サイドバーのコメントタブ）にコメントを投稿する。\n\nタスクに紐づくコメントの投稿は対象外（タスクコメントは post_task_comment を使う）。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    reply_to を指定すると既存コメントへの返信、未指定なら新規コメントとして投稿する。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "list_document_comment",
+      "description": "【非推奨】契約書（契約書詳細の右サイドバーのコメントタブ）に紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"DOCUMENT\" と resource_id に契約書IDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nタスクに紐づくコメントは対象外。\n各コメントには版情報（commentedDocumentVersion / latestDocumentVersion）が含まれ、\n「第◯版 最新」相当の表示を再現できる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。"
+    },
+    {
+      "name": "list_comment",
+      "description": "コメントの一覧を取得する。対象リソースを指定しなければタスクと契約書を横断して取得する。\n\n対象リソースの指定は任意で、絞り込みの範囲は次のように変わる。\n\n- 何も指定しない: 実行者が閲覧できるコメントを種別を問わず取得する\n- resource_type のみ: その種別のコメントに絞る\n- resource_type と resource_id: そのリソースのコメントに絞る\n\n閲覧権限のないコメントはエラーにならず応答から除かれるため、指定したリソースに\nアクセスできない場合や存在しない場合は空リストが返る。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを横断で探す場合は、\n    対象リソースを指定せず mentioned_to_me=True を指定する。未読対応や\n    「自分に関係するコメント」の洗い出しにはこの呼び方を使う。\n\n    特定のタスクや契約書のコメントだけが必要な場合は resource_type と resource_id を\n    指定する。契約書のコメントには版情報（commentedDocumentVersion /\n    latestDocumentVersion）が含まれ、タスクのコメントには含まれない。"
+    },
+    {
+      "name": "list_documents",
+      "description": "契約書名・当事者名・ステータスなどの条件で契約書を一覧取得し、契約書IDを特定する。\n\n締結前（作成中・承認中・承認済み・締結進行中など）の契約書も対象になる。\n締結済みの契約を当事者・契約期間・自動更新などの契約情報で検索する場合は\n`list_metadata_version_contract` を使う。\n\n例: A社との業務委託契約書を探す場合は keyword=\"業務委託\", party_name=\"A社\" を指定する。\nkeyword は契約書名の1単語の部分一致のみ。party_name と statuses は取得結果を MCP 側で絞り込むため、\nkeyword や folder_id でできるだけ候補を絞ってから使う。\n当事者が未入力の契約書は party_name を指定すると返らない。見つからない場合は party_name を外し、\nkeyword などで探して documentName から判断する。\ntruncated が true の場合は確認していない契約書が残っているため、条件を絞って再検索する。\n\n閲覧制限などでアクセスできない契約書は返らない。"
+    },
+    {
+      "name": "download_document",
+      "description": "指定された契約書IDのドキュメントファイルをダウンロードする。\n\n`version_no` を指定するとその版のファイルを取得する。省略した場合は最新版\n（Word形式で校閲中の場合は `finalized_review_download` に従い校閲を確定したファイル）\nを取得する。版番号は `list_document_version` で取得する。\n\n実際に取得された版の版番号を `version_no` として返すため、指定した版と一致するかを\n検証できる。\n\n校閲の確定は最新版のみを対象とする。最新版以外の版を指定した場合、\n`finalized_review_download` を指定しても校閲の確定は行われない。\n\nアクセス権限がない場合は 403、契約書または指定した版が存在しない場合は 404 が\nAPI から返る。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約書のダウンロード、CSV出力を許可」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "change_document_property_values",
+      "description": "指定された契約書IDの文書プロパティ（契約項目値）を一括で更新する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "get_document_property_values",
+      "description": "指定された契約書IDの文書項目値を取得する。\n\n各項目は propertyId / propertyName / propertyType と、型に応じた値\n（textValue / longValue / dateValue / booleanValue / enumValue / periodValue / partyValues）を持つ配列で返す。\nアクセス権限がない場合は 403、契約書が存在しない場合は 404 が API から返る。"
+    },
+    {
+      "name": "get_document_text",
+      "description": "指定された契約書IDの本文テキストを取得する。\n\n契約書ファイルから抽出された本文テキストを返す。ファイル本体（`download_document`）を\nダウンロードせずに本文を扱いたい場合に利用する。本文は全文検索基盤由来のため、\nレイアウトや改行が原本ファイルと若干異なる場合がある。\n\n契約書の登録直後などは本文がまだ利用できないことがあり、その場合もエラーにはならず\ncontent は null で返る（「まだ取り込まれていない」ことを示す。必要に応じて\n`download_document` への切り替えを検討する）。\n\nアクセス権限がない場合は 403、契約書が存在しない場合は 404 が API から返る。"
+    },
+    {
+      "name": "list_document_version",
+      "description": "指定された契約書の版一覧を取得する。\n\n各版の版番号・更新者・更新日時・版更新コメントを返すため、「どの版が最新か」\n「いつ誰が何を変更したか」を画面を見ずに判断できる。似た名前・似た内容の契約書が\n複数ある場合は、それぞれの版一覧を取得して最新版番号と更新日時を比べることで\nどちらがより新しいかを判定できる。\n\n最新版は既定の並び順（版番号の降順）の先頭。`sort=\"asc\"` を指定した場合は\n`versionNo` が最大の版が最新版。\n\n本ツールは版のメタデータのみを返す。版のファイル本体が必要な場合は\n`download_document` を利用する。\n\n更新者はアカウントIDのみを返す。氏名が必要な場合は `list_account` で引く。ただし\n相手方が編集した版はワークスペースのアカウントではないため引けないことがある。\n\n版更新コメントは未入力の版では null。HTMLテンプレート契約書の版更新コメントには\n対応していないため null となる。\n\nアクセス権限がない場合は 403、契約書が存在しない場合は 404 が API から返る。"
+    },
+    {
+      "name": "create_document_from_uploaded_file",
+      "description": "署名付きURLでアップロード済みのファイルから契約書を作成し、画面からアップロードした場合と同じく\nAI-OCR または Contract Automation を開始する。\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して契約書リソースを作成する。\n\n`contract_property_id` には `list_contract_property` で取得した契約項目IDを指定する。\n指定した場合はその契約項目の Contract Automation（定型）、省略した場合は非定型の\nContract Automation の対象になる。\n\n## 作成後の処理\n契約書の作成後、ワークスペースの設定に応じて次のどちらかを行い、結果を `ai_ocr` と\n`contract_automation` で返す。\n- AI-OCR が有効な場合: AI-OCR を開始する（`ai_ocr`=started、`contract_automation`=waiting_for_ai_ocr）。\n  読み取りの完了は待たない。読み取りが完了すると、Contract Automation が設定されていれば自動で始まる。\n- AI-OCR が無効な場合: Contract Automation を開始する（`ai_ocr`=not_enabled）。\n  `contract_automation` は started（開始した）または not_configured（設定されていないため始まらない）。\n\n作成後の処理に失敗してもエラーにはせず、`document_id` に加えて `failed_step` と `api_error` を返す。\n契約書は作成済みのため、結果がどの値でもこのツールを再実行しない（再実行すると契約書がもう1件作成される）。\n`message` の内容をユーザーに伝え、必要に応じて CLM 画面で契約書を確認してもらう。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。"
+    },
+    {
+      "name": "update_document_version",
+      "description": "指定した契約書の版を、アップロード済みの新しいファイルで更新する。\n\n事前に get_upload_url で取得した curl コマンドでファイルをアップロード済みである\n必要がある。内部で 2 段階の API コールを実行する:\n1. POST /temporary-files へファイルを一時アップロード\n2. POST /documents/{document_id}/versions で版を更新\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "list_folder",
+      "description": "フォルダの一覧を取得する。"
+    },
+    {
+      "name": "create_folder",
+      "description": "フォルダを作成する。\n作成前に list_folder で同じ親フォルダの下に同名のフォルダがないか確認し、ある場合は新しく作るか既存を使うかをユーザーに確認する。\n\n## エラーケース\n- フォルダ名が不正（`folder_name_*`）の場合は、別の名前をユーザーに確認する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「フォルダ > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "update_folder",
+      "description": "フォルダ名とアクセス権限を更新する。指定した項目だけ更新し、省略した項目は変更しない。\n\nname と access_permissions の少なくとも一方を指定する。\n\n## 実行者がアクセスできなくなる場合\n- access_permissions に実行者自身も実行者の所属チームも含まれない場合は、更新せずに\n  `self_removal_requires_confirmation` を返す。実行するとこのフォルダにアクセスできなくなることをユーザーに伝えて確認し、\n  了承された場合だけ confirm_self_removal=true で呼び直す。\n- 空リスト（親フォルダの権限に戻す）はこの確認の対象外。親フォルダにアクセスできず、このフォルダの個別設定だけで\n  アクセスしている場合は、戻すとアクセスできなくなるため、その可能性があるときは実行前にユーザーに確認する。\n\n## エラーケース\n- フォルダ名が不正（`folder_name_*`）の場合は、別の名前をユーザーに確認する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「フォルダ > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "create_signing_request",
+      "description": "ContractS SIGNによる電子締結依頼を発行する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "complete_signing_with_uploaded_file",
+      "description": "紙（書面）・その他電子締結で締結済みの契約書PDFを登録し、契約書を締結済みにする。\n\n`get_upload_url`ツールで取得した`curl_command`を実行して締結済みのPDFをアップロードした後、\nこのツールを呼び出す。PDF以外のファイルは指定できない。\n締結済みにする操作は取り消せないため、契約書IDは `list_documents` で特定する\n（ユーザーから契約書画面のURLを受け取った場合は末尾の契約書IDを使う）。\n締結できる契約書は statuses=[\"CREATING\", \"APPROVAL_COMPLETE\", \"SIGNING_REJECT\", \"SIGNING_PROGRESS\"]\nで絞り込める（SIGNING_PROGRESS は紙・その他電子締結で進行中のものに限る）。\n候補が複数ある、または確信が持てない場合は、実行前に契約書名・当事者・ステータスを示して\nユーザーに確認する。\nContractS SIGN による電子締結依頼を発行する場合は `create_signing_request` を使う。\n紙・その他電子締結で既に締結進行中の契約書も、そのまま締結済みにできる。\nこの場合、電子締結サービス名と external_key は進行中の締結依頼の値が使われる（戻り値で確認できる）。\nただし進行中の締結手段・依頼元が指定と異なる場合は signing_request_mismatch エラーになる。\n締結済み・承認未完了・ContractS SIGN 等で締結進行中の契約書はエラーになる。\n403 は、契約書へのアクセス権限がない場合と、下の「必要な権限」が許可されていない場合に返る。\n404 は契約書が存在しないことを表す。403・404 は再試行しても成功しない。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」と「締結管理 > 締結 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 「締結 > 作成」だけが許可されている場合は、締結依頼を作成したあとに締結完了で 403 になり、契約書は締結進行中のまま残る。"
+    },
+    {
+      "name": "list_account",
+      "description": "アカウントの一覧を取得する。\n\nids / name / mail / external_id は AND 条件で絞り込まれる（すべての条件を満たすアカウントの積集合）。\nname / mail は部分一致、external_id は完全一致。\n論理削除されたアカウントは返されない。停止中アカウントは invalid=true として返される。"
+    },
+    {
+      "name": "list_team",
+      "description": "チームの一覧を取得する。\n\nids / name / external_id / member_account_id は AND 条件で絞り込まれる（すべての条件を満たすチームの積集合）。\nname は部分一致、external_id は完全一致、member_account_id は指定アカウントが所属するチームを取得する。\nteamMembers には論理削除されていない現所属メンバーのみが含まれる。"
+    },
+    {
+      "name": "search_references",
+      "description": "【非推奨】参照先（親）契約書の候補を検索する。\n\nこのツールは後継の `search_documents` に置き換えられました。可能な限り `search_documents` を使用してください。\n既存クライアント互換のため残していますが、新規利用は非推奨です。\n\nテキストとの類似度に基づいて参照先契約書の候補を返す。"
+    },
+    {
+      "name": "set_parent_contract",
+      "description": "指定した契約に親契約（基本契約）を設定し、契約の親子関係を登録する。\n\n`contract_id` の契約を子として、`parent_contract_id` の契約を親（基本契約）に紐付ける。\n\n## エラーケース\n- 親契約を設定できない場合: `can_not_set_parent_contract`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "search_documents",
+      "description": "ドラフト契約書本文または既存契約書を基準に、意味的に類似する契約候補を検索するtop-k検索ツール。\n\n当事者、契約ステータス、日付、自動更新、更新拒絶通知期限など、\n契約台帳の構造化項目だけで回答できる依頼には使用しない。\nその場合は list_metadata_version_contract を使用する。\n\n取得件数に上限があるため、網羅検索には使用しない。"
+    },
+    {
+      "name": "list_metadata_version_contract",
+      "description": "契約台帳の構造化条件検索・網羅検索に使う第一選択ツール。\n\n自然言語の依頼に、当事者、契約ステータス、日付、自動更新、\n更新拒絶通知期限などの台帳項目が含まれる場合は本ツールを使用する。\n\n網羅的な結果が必要な場合は total_count を確認し、page を増やして全ページを取得する。\n\n自動抽出メタデータ（契約金額、支払条件、管轄裁判所など、固定項目にない情報）を条件にする場合は\nmetadata を指定する。キーはIDで指定するため、先に list_contract_metadata_key でキーIDを取得する。\n指定できる値のフィールドはキーの型で決まり、型と一致しないフィールドを指定すると400になる。\n\n更新拒絶通知期限は、contractBaseMetadata.endDate から\ncontractBaseMetadata.nonRenewalDeadlinePeriod.amount を\n同 period.unit（DAY / MONTH / YEAR）に従って差し引いて算出する。\n必要な値が未設定の場合は判定不能として扱う。\n\nこの用途では search_documents や契約本文取得を行わない。\nsearch_documents はドラフト本文または既存契約書との意味的な類似性が必要な場合だけ使用する。"
+    },
+    {
+      "name": "get_related_contracts",
+      "description": "契約の親子関係（基本契約を起点とした関連契約ツリー）を取得する。\n\n指定した契約に紐づく基本契約（親契約）を起点に、ネスト構造\n（基本契約 → 個別契約（子契約） → 変更契約書（変更履歴））でツリーを返す。\n\n親契約が設定されていない等で関連契約が存在しない場合は、\n`parentContract` が null、`childContracts` が空配列となる。\n\n## エラーケース\n- 指定した契約IDが存在しない場合: `resource_not_found`"
+    },
+    {
+      "name": "remove_parent_contract",
+      "description": "指定した契約に設定されている親契約（基本契約）を解除し、契約の親子関係を解消する。\n\n`contract_id` の契約に設定された親契約との紐付けを外す。\n\n## エラーケース\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "list_contract_metadata_key",
+      "description": "自動抽出メタデータのキー一覧を取得するツール。\n\nlist_metadata_version_contract の metadata で条件を指定する前に、このツールでキーIDを取得する。\nmetadata の指定はキー名ではなくキーID（keyId）で行うため、キー名しか分からない場合は\nsearch にキー名を渡して該当するキーを特定する。\n\nキーは利用頻度の高い順に返る。利用頻度はそのキーの値を持つ契約の件数で判定する。\n\nvalueType は指定できる条件のフィールドを決める。\nSTRING は stringValues と stringMatch、NUMBER は numberFrom / numberTo、\nDATE は dateFrom / dateTo、BOOLEAN は booleanValue に対応する。\n\nunit は NUMBER のキーが持つ単位。検索値はこの単位で指定する。API側で単位換算は行わないため、\n「1年」のような表現をキーの単位へ換算するのは呼び出し側の責務。"
+    },
+    {
+      "name": "list_contract_property",
+      "description": "ワークスペースの契約項目（契約類型）の一覧を取得する。\n\n`create_document_from_uploaded_file` の `contract_property_id` に指定する契約項目IDを調べるために使う。\n契約項目名と説明から候補を選び、候補が複数ある、または確信が持てない場合は\n契約項目名を示してユーザーに確認する。\n契約項目を指定せずに契約書を作成した場合は、非定型の Contract Automation の対象になる。\n\nワークスペースの契約項目を全件返す。テンプレートから作成された契約項目は含まない。"
+    },
+    {
+      "name": "relate_contracts",
+      "description": "【非推奨】指定された複数の契約を関連付けする。\n\n## 副作用\n- 対象契約のうち、既に基本契約なしの関連契約グループに属している契約がある場合、\n  **そのグループ全体が今回の関連付け対象に吸収される**（指定外の契約まで巻き込まれる）。\n- 事前に対象契約の関連状況を確認することを推奨。\n\n## エラーケース\n- 既に他グループの基本契約配下にある契約を含む場合: `can_not_relate_contract`\n- 基本契約付きグループ同士を統合しようとした場合: `invalid_contract_relation`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "reset_related_contract",
+      "description": "【非推奨】指定された契約を関連契約グループから外す。\n\n## 副作用\n- 解除後、グループに残る契約が2件未満になる場合、**グループ自体が物理削除される**\n  （基本契約フラグも消滅する）。\n- 基本契約に指定された契約は本ツールでは解除不可（先に基本契約の解除が必要）。\n\n## エラーケース\n- 基本契約は関連解除不可: `can_not_reset_related_contract`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "list_attachment_files",
+      "description": "契約書に添付されたファイルの一覧を取得する。\n\n添付ファイルのダウンロードには `attachmentFileId` が必要なため、\n`download_attachment` を使う前にこのツールでIDを取得する。\n各要素には添付先を示す `documentId` が含まれる。\n\n`document_id` を指定すると対象の契約書に絞り込む。省略した場合は取得できる\nすべての契約書を対象とする。閲覧権限のない契約書の添付ファイルは含まれない。\n\nコメントに添付されたファイルは対象に含まない。"
+    },
+    {
+      "name": "download_attachment",
+      "description": "指定された添付ファイルをダウンロードする。\n\n契約書の添付ファイル、契約書のコメントの添付ファイル、作成依頼タスクのコメントの\n添付ファイルを対象とする。契約書の添付ファイルIDは `list_attachment_files` で取得する。\n\n閲覧権限がない場合は403となる。上記以外のコメントの添付ファイルは閲覧可否を\n判定できないため404となる。いずれも添付ファイルIDの誤りではないため、\n再試行しても成功しない。"
+    },
+    {
+      "name": "upload_attachment",
+      "description": "署名付きURLでアップロード済みのファイルを契約書の添付ファイルとして登録する。\n\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して添付ファイルを登録する。\n登録した添付ファイルのIDは `list_attachment_files` で取得できる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 添付ファイル > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
+    },
+    {
+      "name": "create_document_creation_request",
+      "description": "依頼・相談タスクを発行する。\n\n発行前に依頼フォームの項目一覧と照合し、必須項目が未入力の場合やフォームにない項目が\n指定された場合は発行せずにエラー（未入力の項目名を含む）を返す。\n添付ファイル（upload_ids）は発行前に登録し、発行後に発行したタスクへのコメントとして投稿する。\n\nUsage:\n    1. list_request_form で依頼フォーム一覧を取得し、usedDocumentCreationRequest=true のフォームから\n       フォーム名と説明（description）をもとに依頼内容に合うものを選ぶ。候補が複数ある・判断に迷う場合はユーザーにどのフォームを使うか確認すること。\n       requiredAttachmentFile=true のフォームは添付ファイルが必須、displayAttachmentFile=false のフォームには添付ファイルを指定できない。\n    2. get_request_form_properties で選んだフォームの項目一覧（項目ID・型・必須・選択肢）を取得する。\n    3. 担当者は、ユーザーから指定がなければ依頼フォームのデフォルト担当\n       （defaultAssigneeAccountIds / defaultAssigneeTeamIds）を指定する。デフォルト担当が未設定の\n       フォームでは、ユーザーに担当者を確認し、list_account / list_team で取得したIDを指定すること。\n    4. 添付ファイルがある場合は、ファイルごとに get_upload_url で返された curl_command を実行してアップロードし、\n       返された upload_id を upload_ids に指定する。\n    5. 発行する前に、フォーム名・件名・依頼内容・担当者・各項目の入力値・添付ファイルのファイル名をユーザーに提示して確認を取ること。\n       値を推測で補完して発行しないこと。required=true の項目と、フォームで必須とされている"
+    },
+    {
+      "name": "list_request_form",
+      "description": "依頼フォームの一覧を全件取得する。\n\n依頼フォームはタスクを発行する際の入力内容（件名・担当者・入力項目など）を定めたもの。\n用途の異なるフォームが混在して返るため、用途フラグ（usedDocumentCreationRequest / usedLegalCheck）で\n発行するタスクの種類に合うフォームを選ぶこと。そのうえで、フォーム名と説明（description）から\n依頼内容に合うフォームを選ぶ。説明が未設定（null）のフォームはフォーム名で判断する。候補が複数ある・判断に迷う場合は、\nフォーム名を提示してユーザーにどれを使うか確認すること。\n\n各フォームのデフォルト件名・デフォルト担当と、期限・依頼内容・共有者・添付ファイルの\n表示設定（displayDueDate / displayTaskContent / displaySharer / displayAttachmentFile）と\n必須設定（requiredDueDate / requiredTaskContent / requiredSharer / requiredAttachmentFile）も返す。\n必須設定が true の項目は発行時に必ず入力する。"
+    },
+    {
+      "name": "get_request_form_properties",
+      "description": "依頼フォームの項目一覧（項目ID・項目名・型・必須・選択肢・入力する値フィールド）を取得する。\n\n依頼フォームを使ってタスクを発行する際に、項目の入力値と当事者の入力値を組み立てるために使う。\n各項目の valueField に入力する値フィールド名（当事者の場合は document_party_values）を、\ninputHint に入力値の形式を返す。\n\nUsage:\n    required=true の項目はユーザーに値を確認して必ず入力する。それ以外の項目はユーザーが指定したものだけ入力し、\n    値を推測で補完しないこと。valueField が null の項目は入力しない。"
+    },
+    {
+      "name": "update_request_form",
+      "description": "依頼フォームの設定（フォーム名・説明・デフォルト件名・デフォルト担当・利用するタスク種別・表示/必須の設定）を更新する。\n\n変更したい項目だけを指定する。指定しなかった項目は現在の設定のまま変わらない。\n依頼フォームの入力項目（get_request_form_properties で取得する項目）の編集には対応しない。\n\n## 注意\n- 更新は依頼フォームの現在の設定を取得してから、指定した項目だけを差し替えて保存する。\n  取得から保存までの間に画面で変更された内容は、取得時点の値に戻る。\n- 依頼フォームの設定はワークスペース全体に影響する（デフォルト担当を変えると依頼の届け先が変わる等）。\n  更新する前に、変更する項目と変更後の値をユーザーに確認すること。\n- 必須（required_*）を true にする項目は、表示（display_*）も true にする必要がある。\n- 利用するタスク種別（used_document_creation_request / used_legal_check）は、どちらか一方を true にする必要がある。\n\n## エラーケース\n- 更新する項目を1つも指定しない場合: `invalid_argument`（API は呼び出さない）\n- request_form_id が UUID 形式でない場合: `invalid_argument`（API は呼び出さない）\n- 表示しない項目を必須にした場合: `invalid_argument`（API は呼び出さない）\n- 利用するタスク種別がどちらも false になる場合: `invalid_argument`（API は呼び出さない）\n- 文字数の上限を超える場合: ツール入力の検証エラー（API は呼び出さない）\n- 依頼フォームが存在しない・他のワークスペースのフォームの場合: `api_error status_code: 404`\n- フォーム名が重複している、存在しない担当を指定した場合など: `api_error status_code: 400`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「ワークスペース管理 > 契約項目設定 > 更新」が許可されている必要がある。"
+    }
+  ],
+  "runtimes": [
+    {
+      "type": "RemoteMCPServer",
+      "auth": {
+        "type": "OAuthPluginVault",
+        "reference_id": "{OAuthクライアント登録ID}"
+      },
+      "spec": {
+        "url": "https://mcp.contracts-cloud.com/mcp",
+        "mcp_tool_description": {
+          "file": "contracts-mcp-tools.json"
+        }
+      },
+      "run_for_functions": [
+        "get_me",
+        "get_upload_url",
+        "list_task",
+        "complete_task",
+        "list_task_comment",
+        "post_task_comment",
+        "post_document_comment",
+        "list_document_comment",
+        "list_comment",
+        "list_documents",
+        "download_document",
+        "change_document_property_values",
+        "get_document_property_values",
+        "get_document_text",
+        "list_document_version",
+        "create_document_from_uploaded_file",
+        "update_document_version",
+        "list_folder",
+        "create_folder",
+        "update_folder",
+        "create_signing_request",
+        "complete_signing_with_uploaded_file",
+        "list_account",
+        "list_team",
+        "search_references",
+        "set_parent_contract",
+        "search_documents",
+        "list_metadata_version_contract",
+        "get_related_contracts",
+        "remove_parent_contract",
+        "list_contract_metadata_key",
+        "list_contract_property",
+        "relate_contracts",
+        "reset_related_contract",
+        "list_attachment_files",
+        "download_attachment",
+        "upload_attachment",
+        "create_document_creation_request",
+        "list_request_form",
+        "get_request_form_properties",
+        "update_request_form"
+      ]
+    }
+  ]
+}

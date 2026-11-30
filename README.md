@@ -46,11 +46,17 @@ ContractS CLMと連動して自社基準と法令に基づく契約書レビュ�
 │   │   │   └── plugin.json          # Codex互換プラグインマニフェスト
 │   │   └── assets/
 │   │       └── logo.png             # アイコン（logo / composerIcon）
-│   ├── .copilot-bundle/             # copilotビルド専用（中身をパッケージルートへ展開）
-│   │   ├── manifest.json            # Teamsアプリマニフェスト
+│   ├── .copilot-cowork-bundle/      # copilot-coworkビルド専用（Cowork用プラグイン。中身をパッケージルートへ展開）
+│   │   └── manifest.json            # Teamsアプリマニフェスト（agentSkills / agentConnectors）
+│   ├── .copilot-chat-bundle/        # copilot-chatビルド専用（Copilot Chat用エージェント。中身をパッケージルートへ展開）
+│   │   ├── manifest.json            # Teamsアプリマニフェスト（copilotAgents。Cowork用とは別のアプリID）
+│   │   ├── declarativeAgent.json    # 宣言型エージェント定義
+│   │   └── contracts-mcp-plugin.json    # 宣言型エージェントのMCPアクション
+│   ├── .copilot-shared-bundle/      # copilot-cowork / copilot-chat 共通（中身をパッケージルートへ展開）
 │   │   ├── color.png                # アイコン（カラー）
-│   │   └── outline.png              # アイコン（アウトライン）
-│   ├── .mcp.json                    # MCP設定（copilotビルドでは除外）
+│   │   ├── outline.png              # アイコン（アウトライン）
+│   │   └── contracts-mcp-tools.json # ContractS CLM MCPの静的ツール定義（tools/list の結果）
+│   ├── .mcp.json                    # MCP設定（copilot-cowork / copilot-chatビルドでは除外）
 │   └── skills/
 │       ├── review-contract/
 │       │   ├── SKILL.md             # スキル定義（レビュー手順）
@@ -88,7 +94,9 @@ ContractS CLMと連動して自社基準と法令に基づく契約書レビュ�
 {% endif %}
 ```
 
-対応プラットフォームは `chatgpt` / `claude` / `copilot` です。
+対応プラットフォームは `chatgpt` / `claude` / `copilot-cowork` / `copilot-chat` です。
+
+`copilot-cowork` はCopilot Cowork用のプラグイン、`copilot-chat` はMicrosoft 365 Copilot Chat用の宣言型エージェントで、別々のアプリとしてアップロードします。宣言型エージェントをCowork用のパッケージに同梱するとCoworkからプラグインが表示されなくなるため、パッケージを分けています。`copilot-cowork` と `copilot-chat` のMarkdownは、どちらも `platform == 'copilot'` としてレンダリングされます（`build.py` の `TEMPLATE_PLATFORM`）。スキルの実行環境が同じため、スキル本文は共通です。
 
 ### プラットフォーム専用ディレクトリ
 
@@ -98,19 +106,37 @@ ContractS CLMと連動して自社基準と法令に基づく契約書レビュ�
 | --- | --- | --- |
 | `src/.claude-bundle/` | `claude` | `.claude-plugin/` |
 | `src/.chatgpt-bundle/` | `chatgpt` | パッケージルート直下（ディレクトリ名を除去） |
-| `src/.copilot-bundle/` | `copilot` | パッケージルート直下（ディレクトリ名を除去） |
+| `src/.copilot-cowork-bundle/` | `copilot-cowork` | パッケージルート直下（ディレクトリ名を除去） |
+| `src/.copilot-chat-bundle/` | `copilot-chat` | パッケージルート直下（ディレクトリ名を除去） |
+| `src/.copilot-shared-bundle/` | `copilot-cowork` / `copilot-chat` | パッケージルート直下（ディレクトリ名を除去） |
 
-`copilot` で中身をルートに展開するのは、Teamsアプリマニフェストが `icons` や `agentSkills` をパッケージルート基準の相対パス（`color.png` / `./skills/review-contract`）で参照するためです。生成後のバンドルは次の構成になります。
+`copilot-cowork` / `copilot-chat` で中身をルートに展開するのは、Teamsアプリマニフェストが `icons` や `agentSkills` をパッケージルート基準の相対パス（`color.png` / `./skills/review-contract`）で参照するためです。生成後のバンドルは次の構成になります。
 
 ```
-dist/copilot/
+dist/copilot-cowork/
 ├── manifest.json
+├── contracts-mcp-tools.json     # agentConnectors の mcpToolDescription が参照
+├── color.png
+├── outline.png
+└── skills/
+    ├── review-contract/
+    └── draft-contract/
+
+dist/copilot-chat/
+├── manifest.json
+├── declarativeAgent.json        # agent_skills でスキルを、actions でMCPアクションを参照
+├── contracts-mcp-plugin.json    # spec.mcp_tool_description で contracts-mcp-tools.json を参照
+├── contracts-mcp-tools.json
 ├── color.png
 ├── outline.png
 └── skills/
     ├── review-contract/
     └── draft-contract/
 ```
+
+単一のファイルを参照するパス（`mcpToolDescription.file` / `mcp_tool_description.file` / `agent_skills[].folder`）には `./` を付けないでください。`./contracts-mcp-tools.json` のように書くと、アップロード時に「パッケージ内にファイルがない」として拒否されます。`manifest.json` の `agentSkills[].folder` は `./skills/...` でも受け付けられます。
+
+ContractS CLM MCPのツールを追加・変更した場合は、`contracts-mcp-tools.json` と、`contracts-mcp-plugin.json` の `functions` / `run_for_functions` を更新してください。`functions[].description` は1024文字以内にします（超えると警告されます）。
 
 `chatgpt` も同様に中身をルートに展開します。Codex互換マニフェスト（`.codex-plugin/plugin.json`）は `skills` / `mcpServers` / `interface.logo` / `interface.composerIcon` をプラグインルート基準の `./` 始まりの相対パスで参照し、参照先もルート配下に置く必要があるためです（[OpenAI: プラグインのパッケージ化](https://developers.openai.com/ja-JP/plugins/build/plugins)）。生成後のバンドルは次の構成になります。
 ```
@@ -124,7 +150,7 @@ dist/chatgpt/
     ├── review-contract/
     └── draft-contract/
 ```
-ルート直下へ展開するため、`.copilot-bundle/` / `.chatgpt-bundle/` 内のファイル名が `src/` 直下のファイル名と衝突する場合はビルドが失敗します。
+ルート直下へ展開するため、`.copilot-cowork-bundle/` / `.copilot-chat-bundle/` / `.copilot-shared-bundle/` / `.chatgpt-bundle/` 内のファイル名が `src/` 直下のファイル名と衝突する場合はビルドが失敗します。
 
 ### バージョン管理
 
@@ -134,7 +160,8 @@ dist/chatgpt/
 | --- | --- |
 | `src/.claude-bundle/plugin.json` | `claude` |
 | `src/.chatgpt-bundle/.codex-plugin/plugin.json` | `chatgpt` |
-| `src/.copilot-bundle/manifest.json` | `copilot` |
+| `src/.copilot-cowork-bundle/manifest.json` | `copilot-cowork` |
+| `src/.copilot-chat-bundle/manifest.json` | `copilot-chat` |
 
 そのため、リリース時に編集するのは `CHANGELOG.md` だけです。`src/` 側マニフェストの `version` はビルド時に必ず上書きされるプレースホルダで、値を更新する必要はありません（更新しても無視されます）。
 
@@ -152,10 +179,11 @@ python scripts/build.py --print-version
 
 | ソース | 除外対象 | 理由 |
 | --- | --- | --- |
-| `src/.mcp.json` | `copilot` | `manifest.json` の `agentConnectors` でMCPサーバーを宣言するため二重定義になる |
+| `src/.mcp.json` | `copilot-cowork` | `manifest.json` の `agentConnectors` でMCPサーバーを宣言するため二重定義になる |
+| `src/.mcp.json` | `copilot-chat` | `contracts-mcp-plugin.json` でMCPサーバーを宣言するため二重定義になる |
 
 
-`copilot` 向けにMCPサーバーを追加する場合は、`src/.mcp.json` ではなく `src/.copilot-bundle/manifest.json` の `agentConnectors` に定義してください。
+`copilot-cowork` 向けにMCPサーバーを追加する場合は、`src/.mcp.json` ではなく `src/.copilot-cowork-bundle/manifest.json` の `agentConnectors` に定義してください。`copilot-chat` 向けには `src/.copilot-chat-bundle/` にMCPアクション定義を追加し、`declarativeAgent.json` の `actions` から参照してください。
 
 ## セットアップ
 
@@ -207,7 +235,7 @@ pip install python-docx
 ```sh
 pip install Jinja2
 python3 scripts/build.py claude
-cd dist/claude && zip -r ../../claude-skill-bundle.zip .
+cd dist/claude && zip -r ../../claude-plugin-bundle.zip .
 ```
 
 `zip` の対象は `./*` ではなく `.` を指定してください。`./*` はドットファイルにマッチしないため、`.claude-plugin/plugin.json` と `.mcp.json` が取りこぼされ、マニフェストのない不正なパッケージになります。
@@ -229,7 +257,7 @@ Plugin archive must contain .codex-plugin/plugin.json, .agent-plugin/plugin.json
 構成は次のコマンドで検証できます（二重ZIP・余計な階層・必須ファイルの欠落を検出）。
 
 ```sh
-python scripts/build.py claude --verify-archive claude-skill-bundle.zip
+python scripts/build.py claude --verify-archive claude-plugin-bundle.zip
 ```
 
 CIのリリースジョブでもZIP作成後に同じ検証を実行します。
@@ -240,5 +268,7 @@ CIのリリースジョブでもZIP作成後に同じ検証を実行します。
 
 | 入手経路 | 内容 |
 | --- | --- |
-| Actionsのアーティファクト（`<platform>-skill-bundle`） | ダウンロードすると `<platform>-skill-bundle.zip` が得られ、その直下がバンドル |
-| Releasesのアセット（`<platform>-skill-bundle.zip`） | `main` へのpush時に、`CHANGELOG.md` の最新バージョンをタグとして作成 |
+| Actionsのアーティファクト（`<bundle>`） | ダウンロードすると `<bundle>.zip` が得られ、その直下がバンドル |
+| Releasesのアセット（`<bundle>.zip`） | `main` へのpush時に、`CHANGELOG.md` の最新バージョンをタグとして作成 |
+
+`<bundle>` は `<platform>-plugin-bundle` です（例: `copilot-cowork-plugin-bundle`）。

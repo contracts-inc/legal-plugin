@@ -1,0 +1,36 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
+  "version": "",
+  "id": "e4366e53-50b1-4d1b-ac13-05e642928e12",
+  "developer": {
+    "name": "ContractS Inc.",
+    "websiteUrl": "https://www.contracts.co.jp",
+    "privacyUrl": "https://www.contracts.co.jp/privacy/",
+    "termsOfUseUrl": "https://www.contracts.co.jp/terms/"
+  },
+  "name": {
+    "short": "ContractS CLM Agent",
+    "full": "ContractS CLM Agent for Copilot Chat"
+  },
+  "description": {
+    "short": "Manage contract and legal process in Copilot Chat.",
+    "full": "An agent for Microsoft 365 Copilot Chat that integrates with ContractS CLM's contract intelligence to support contract drafting, review, and legal tasks."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#2B579A",
+  "copilotAgents": {
+    "declarativeAgents": [
+      {
+        "id": "contractsClmAgent",
+        "file": "declarativeAgent.json"
+      }
+    ]
+  },
+  "validDomains": [
+    "*.contracts-cloud.com"
+  ]
+}
