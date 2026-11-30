@@ -1,9 +1,8 @@
 {
-  "$schema": "https://developer.microsoft.com/json-schemas/teams/vDevPreview/MicrosoftTeams.schema.json",
-  "manifestVersion": "devPreview",
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.31/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.31",
   "version": "",
   "id": "a127f8a3-3162-ad36-3783-7fefc647b696",
-  "packageName": "com.contracts-cloud.agent-tools",
   "developer": {
     "name": "ContractS Inc.",
     "websiteUrl": "https://www.contracts.co.jp",
@@ -12,7 +11,7 @@
   },
   "name": {
     "short": "ContractS CLM",
-    "full": "ContractS CLM Plugin for Copilot Cowork"
+    "full": "ContractS CLM Plugin for Copilot"
   },
   "description": {
     "short": "Manage contract and legal process.",
@@ -34,7 +33,7 @@
     {
       "id": "contracts-clm",
       "displayName": "ContractS CLM",
-      "description": "",
+      "description": "Retrieve and manage contracts, review tasks, and legal workflows in ContractS CLM.",
       "toolSource": {
         "remoteMcpServer": {
           "mcpServerUrl": "https://mcp.contracts-cloud.com/mcp",
