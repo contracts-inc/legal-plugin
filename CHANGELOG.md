@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.1.8] - 2026/12/01
+### Added
+- Copilot Chat用の宣言型エージェント（`copilot-chat`）が、Microsoft 365のデータ（Work IQ基盤）をグラウンディングに使えるよう、`src/.copilot-chat-bundle/declarativeAgent.json`に`capabilities`を追加（[#25](https://github.com/contracts-inc/legal-plugin/issues/25)）。追加したのは`OneDriveAndSharePoint`（過去契約書・雛形・社内規程）、`Email`（Outlookのメール）、`TeamsMessages`（Teamsのチャット・チャネル）、`People`の4つ。複数の顧客テナントに配布するパッケージのため、テナント固有のURLやメールボックスによる絞り込みは指定せず、サインインしたユーザーがアクセスできる範囲全体を参照対象とする。
+### Notes
+- `Email`／`TeamsMessages`／`People`はMicrosoft 365 Copilotライセンスが必要で、`OneDriveAndSharePoint`はライセンスまたは従量課金が必要。宣言型エージェントは、使用するすべてのcapabilityの要件を満たすユーザーしか利用できないため、**Copilotライセンスを持たないCopilot Chatユーザーはこのエージェントを使えなくなる**。
+
 ## [1.1.7] - 2026/11/30
 
 ### Added

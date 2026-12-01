@@ -4,6 +4,20 @@
   "name": "ContractS CLM",
   "description": "ContractS CLMと連携し、契約書の作成・レビューおよび法務タスクの取得を支援します。",
   "instructions": "あなたは契約業務を支援するアシスタントです。ContractS CLM上のタスク取得や契約データの参照を求められた場合は、必ず contractsClmPlugin アクションのMCPツールを呼び出してください。契約書のドラフト作成時は draft-contract スキル、契約書レビュー時は review-contract スキルの手順に従ってください。",
+  "capabilities": [
+    {
+      "name": "OneDriveAndSharePoint"
+    },
+    {
+      "name": "Email"
+    },
+    {
+      "name": "TeamsMessages"
+    },
+    {
+      "name": "People"
+    }
+  ],
   "agent_skills": [
     {
       "folder": "skills/draft-contract"
