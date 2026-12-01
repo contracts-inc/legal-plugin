@@ -3,22 +3,23 @@
 ## [1.1.7] - 2026/11/30
 
 ### Added
-- Microsoft 365 Copilot Chat用の宣言型エージェントを、Cowork用プラグインとは別のアプリ（別のアプリID）として追加し、新しいビルド対象`copilot-chat`で生成するようにした。Coworkで事前に［接続］していないと、Copilot Chatで「コネクタは確認できませんでした」となりContractS CLMのツールを使えない問題への対応。MCPサーバーは未認証のリクエストを`401`で拒否するため、未接続のCopilot Chatからは`tools/list`を取得できない。Cowork用プラグインの`agentConnectors`に静的ツール定義（`mcpToolDescription`）を付けても、この問題は解消しなかった。宣言型エージェントをCowork用パッケージに同梱すると、Coworkからプラグインが表示されなくなったため、パッケージを分けた。
+- Microsoft 365 Copilot Chat用の宣言型エージェントを、Cowork用プラグインとは別のアプリ（別のアプリID）として追加し、新しいビルド対象`copilot-chat`で生成するようにした。Coworkで事前に［接続］していないと、Copilot Chatで「コネクタは確認できませんでした」となりContractS CLMのツールを使えない問題への対応。MCPサーバーは未認証のリクエストを`401`で拒否するため、未接続のCopilot Chatからは`tools/list`を取得できない。Cowork用プラグインの`agentConnectors`に静的ツール定義（`mcpToolDescription`）を付けても、この問題は解消しなかった（付けるとCoworkにプラグインが表示されなくなるため、Cowork用マニフェストには付けていない）。宣言型エージェントをCowork用パッケージに同梱すると、Coworkからプラグインが表示されなくなったため、パッケージを分けた。
   - `src/.copilot-chat-bundle/manifest.json`: `copilotAgents.declarativeAgents`だけを持つTeamsアプリマニフェスト（`v1.31`）。`agentSkills`／`agentConnectors`は持たない。
   - `src/.copilot-chat-bundle/declarativeAgent.json`: 宣言型エージェント定義（`v1.9`）。`agent_skills`でCowork用と同じスキルを、`actions`でMCPアクションを参照する。
+  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: 静的ツール定義。contracts-mcpの`production`ブランチ（`322b462`、`mcp.contracts-cloud.com`にデプロイされるブランチ）の`tools/list`の結果41件。**MCPサーバーのツールを追加・変更した際は、`contracts-mcp-tools.json`と`contracts-mcp-plugin.json`の両方を更新する必要がある。**
   - `src/.copilot-chat-bundle/contracts-mcp-plugin.json`: MCPアクション定義（プラグインマニフェスト`v2.4`、ランタイム`RemoteMCPServer`、認証`OAuthPluginVault`）。未サインインでもツールを認識できるよう、`spec.mcp_tool_description.file`で静的ツール定義を参照し、`functions`と`run_for_functions`にツール41件を列挙。`functions[].description`は上限1024文字を超えると警告されるため、超える4件（`create_document_from_uploaded_file`・`complete_signing_with_uploaded_file`・`create_document_creation_request`・`update_request_form`）は1024文字以内の文末で切り詰めた（完全な説明は静的ツール定義の側に残る）。
-- `src/.copilot-shared-bundle/`を追加し、`copilot-cowork`と`copilot-chat`の両方に入れるファイルを置いた。アイコン`color.png`／`outline.png`（旧`src/.copilot-bundle/`から移動）と、静的ツール定義`contracts-mcp-tools.json`。`contracts-mcp-tools.json`はcontracts-mcpの`production`ブランチ（`322b462`、`mcp.contracts-cloud.com`にデプロイされるブランチ）の`tools/list`の結果41件。**MCPサーバーのツールを追加・変更した際は、`contracts-mcp-tools.json`と`contracts-mcp-plugin.json`の両方を更新する必要がある。**
+- `src/.copilot-shared-bundle/`を追加し、`copilot-cowork`と`copilot-chat`の両方に入れるアイコン`color.png`／`outline.png`（旧`src/.copilot-bundle/`から移動）を置いた。
 
 ### Changed
 - Cowork用マニフェストを、Teamsアプリマニフェストのプレビュー版スキーマ（`devPreview`）から正式版`v1.31`に更新。`$schema`を`v1.31/MicrosoftTeams.schema.json`に、`manifestVersion`を`"1.31"`に変更。`v1.31`スキーマに定義がなく、未定義キーが許可されない（`additionalProperties: false`）ため`packageName`を削除。
-- Cowork用マニフェストの`agentConnectors`に`mcpToolDescription`（`contracts-mcp-tools.json`）を追加し、空だった「ContractS CLM」コネクタの`description`に説明文（`Integrates with ContractS CLM to retrieve review tasks, contract records, and legal workflows.`）を設定。`name.full`を`ContractS CLM Plugin for Copilot`に変更。
+- Cowork用マニフェストの`agentConnectors`で空だった「ContractS CLM」コネクタの`description`に説明文（`Integrates with ContractS CLM to retrieve review tasks, contract records, and legal workflows.`）を設定。`name.full`を`ContractS CLM Plugin for Copilot`に変更。
 - ビルド対象`copilot`を`copilot-cowork`に改名（`python scripts/build.py copilot-cowork`、出力先`dist/copilot-cowork/`）。あわせて専用ディレクトリ`src/.copilot-bundle/`を`src/.copilot-cowork-bundle/`に改名。
-- `scripts/build.py`: ビルド対象`copilot-chat`を追加。`PLATFORM_DIRS`で1つのディレクトリを複数のビルド対象に割り当てられるようにした。`copilot-cowork`と`copilot-chat`のMarkdownは、スキルの実行環境が同じため、どちらも`platform == 'copilot'`としてレンダリングする（`TEMPLATE_PLATFORM`）。`copilot-chat`でも`.mcp.json`を除外。必須ファイルの検査に、`copilot-cowork`では`contracts-mcp-tools.json`を、`copilot-chat`では宣言型エージェントの各ファイルを追加。
+- `scripts/build.py`: ビルド対象`copilot-chat`を追加。`PLATFORM_DIRS`で1つのディレクトリを複数のビルド対象に割り当てられるようにした。`copilot-cowork`と`copilot-chat`のMarkdownは、スキルの実行環境が同じため、どちらも`platform == 'copilot'`としてレンダリングする（`TEMPLATE_PLATFORM`）。`copilot-chat`でも`.mcp.json`を除外。必須ファイルの検査に、`copilot-chat`の宣言型エージェントの各ファイルを追加。
 - 配布ZIP（GitHub Actionsのアーティファクト名とリリースアセット名）を`<platform>-skill-bundle.zip`から`<platform>-plugin-bundle.zip`に変更（`chatgpt-plugin-bundle.zip`／`claude-plugin-bundle.zip`／`copilot-cowork-plugin-bundle.zip`／`copilot-chat-plugin-bundle.zip`）。`.github/workflows/package-plugin.yml`のビルド対象に`copilot-chat`を追加。
 
 ### Notes
 - Cowork用マニフェストの`authorization.referenceId`と、`contracts-mcp-plugin.json`の`auth.reference_id`はプレースホルダ（`{OAuthクライアント登録ID}`）のまま。配布前に実際のOAuthクライアント登録IDに置き換える必要がある。
-- ファイル1つを参照するパス（`mcpToolDescription.file`／`mcp_tool_description.file`／`agent_skills[].folder`）には`./`を付けない。`./`付きではアップロード時に「パッケージ内にファイルがない」として拒否される。`manifest.json`の`agentSkills[].folder`は`./skills/...`でも受け付けられる。
+- ファイル1つを参照するパス（`mcp_tool_description.file`／`agent_skills[].folder`）には`./`を付けない。`./`付きではアップロード時に「パッケージ内にファイルがない」として拒否される。`manifest.json`の`agentSkills[].folder`は`./skills/...`でも受け付けられる。
 
 ## [1.1.6] - 2026/11/24
 

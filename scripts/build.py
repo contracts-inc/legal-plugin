@@ -63,7 +63,7 @@ EXCLUDED_NAMES = {".DS_Store", "Thumbs.db", "__pycache__", ".pytest_cache"}
 #                      宣言型エージェントを Cowork 用パッケージに同梱すると Cowork から
 #                      プラグインが消えるため、パッケージを分けている。中身はルート直下に展開する。
 #   - .copilot-shared-bundle: copilot-cowork / copilot-chat の両方に入れるファイル
-#                      （アイコン、MCP の静的ツール定義）。`platform` に複数指定する。
+#                      （アイコン）。`platform` に複数指定する。
 #   - .chatgpt-bundle: ChatGPT / Codex の互換マニフェスト（.codex-plugin/plugin.json）は
 #                      アイコン等をプラグインルート基準の相対パス（./assets/...）で参照し、
 #                      参照先もルート直下に置く必要があるため、中身をルート直下に展開する。
@@ -115,7 +115,7 @@ TEMPLATE_PLATFORM = {
 # アーカイブ直下にこれらが並んでいることがインストーラの受け入れ条件になる。
 REQUIRED_FILES = {
     "claude": (".claude-plugin/plugin.json",),
-    "copilot-cowork": ("manifest.json", "color.png", "outline.png", "contracts-mcp-tools.json"),
+    "copilot-cowork": ("manifest.json", "color.png", "outline.png"),
     "copilot-chat": (
         "manifest.json",
         "color.png",

@@ -41,9 +41,6 @@
       "toolSource": {
         "remoteMcpServer": {
           "mcpServerUrl": "https://mcp.contracts-cloud.com/mcp",
-          "mcpToolDescription": {
-            "file": "contracts-mcp-tools.json"
-          },
           "authorization": {
             "type": "OAuthPluginVault",
             "referenceId": "{OAuthクライアント登録ID}"

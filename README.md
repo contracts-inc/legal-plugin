@@ -51,11 +51,11 @@ ContractS CLMと連動して自社基準と法令に基づく契約書レビュ�
 │   ├── .copilot-chat-bundle/        # copilot-chatビルド専用（Copilot Chat用エージェント。中身をパッケージルートへ展開）
 │   │   ├── manifest.json            # Teamsアプリマニフェスト（copilotAgents。Cowork用とは別のアプリID）
 │   │   ├── declarativeAgent.json    # 宣言型エージェント定義
-│   │   └── contracts-mcp-plugin.json    # 宣言型エージェントのMCPアクション
+│   │   ├── contracts-mcp-plugin.json    # 宣言型エージェントのMCPアクション
+│   │   └── contracts-mcp-tools.json # ContractS CLM MCPの静的ツール定義（tools/list の結果）
 │   ├── .copilot-shared-bundle/      # copilot-cowork / copilot-chat 共通（中身をパッケージルートへ展開）
 │   │   ├── color.png                # アイコン（カラー）
-│   │   ├── outline.png              # アイコン（アウトライン）
-│   │   └── contracts-mcp-tools.json # ContractS CLM MCPの静的ツール定義（tools/list の結果）
+│   │   └── outline.png              # アイコン（アウトライン）
 │   ├── .mcp.json                    # MCP設定（copilot-cowork / copilot-chatビルドでは除外）
 │   └── skills/
 │       ├── review-contract/
@@ -115,7 +115,6 @@ ContractS CLMと連動して自社基準と法令に基づく契約書レビュ�
 ```
 dist/copilot-cowork/
 ├── manifest.json
-├── contracts-mcp-tools.json     # agentConnectors の mcpToolDescription が参照
 ├── color.png
 ├── outline.png
 └── skills/
@@ -134,7 +133,7 @@ dist/copilot-chat/
     └── draft-contract/
 ```
 
-単一のファイルを参照するパス（`mcpToolDescription.file` / `mcp_tool_description.file` / `agent_skills[].folder`）には `./` を付けないでください。`./contracts-mcp-tools.json` のように書くと、アップロード時に「パッケージ内にファイルがない」として拒否されます。`manifest.json` の `agentSkills[].folder` は `./skills/...` でも受け付けられます。
+単一のファイルを参照するパス（`mcp_tool_description.file` / `agent_skills[].folder`）には `./` を付けないでください。`./contracts-mcp-tools.json` のように書くと、アップロード時に「パッケージ内にファイルがない」として拒否されます。`manifest.json` の `agentSkills[].folder` は `./skills/...` でも受け付けられます。
 
 ContractS CLM MCPのツールを追加・変更した場合は、`contracts-mcp-tools.json` と、`contracts-mcp-plugin.json` の `functions` / `run_for_functions` を更新してください。`functions[].description` は1024文字以内にします（超えると警告されます）。
 
@@ -183,7 +182,7 @@ python scripts/build.py --print-version
 | `src/.mcp.json` | `copilot-chat` | `contracts-mcp-plugin.json` でMCPサーバーを宣言するため二重定義になる |
 
 
-`copilot-cowork` 向けにMCPサーバーを追加する場合は、`src/.mcp.json` ではなく `src/.copilot-cowork-bundle/manifest.json` の `agentConnectors` に定義してください。`copilot-chat` 向けには `src/.copilot-chat-bundle/` にMCPアクション定義を追加し、`declarativeAgent.json` の `actions` から参照してください。
+`copilot-cowork` 向けにMCPサーバーを追加する場合は、`src/.mcp.json` ではなく `src/.copilot-cowork-bundle/manifest.json` の `agentConnectors` に定義してください。`agentConnectors` に静的ツール定義（`mcpToolDescription`）は付けないでください。付けるとCoworkにプラグインが表示されなくなります。`copilot-chat` 向けには `src/.copilot-chat-bundle/` にMCPアクション定義を追加し、`declarativeAgent.json` の `actions` から参照してください。
 
 ## セットアップ
 
