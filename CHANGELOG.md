@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.9] - 2026/12/14
+### Changed
+- Copilot Chat用の静的ツール定義を、contracts-mcpの`production`ブランチ（`723aba4`）の`tools/list`の結果に追随させた（41件 -> 46件）。
+  - 追加したツール: `list_approval_flow`・`create_approval_request`（承認申請）、`list_my_template`・`list_my_template_form_field`・`create_document_from_my_template`（Myテンプレートからの契約書作成）。`src/.copilot-chat-bundle/contracts-mcp-tools.json`と、`src/.copilot-chat-bundle/contracts-mcp-plugin.json`の`functions`／`run_for_functions`の両方に追加した。
+  - `functions[].description`が1024文字を超える2件（`create_document_from_my_template`・`create_approval_request`）は、1024文字以内の文末で切り詰めた（完全な説明は静的ツール定義の側に残る）。
+  - 既存ツールの`outputSchema`の変更も反映した。エラー時の`message`から`"type": "string"`を外し説明を「エラーメッセージまたは詳細（エラー時のみ）」に変更（12件）、`list_task`のタスク種別に`ENVELOPE_APPROVAL`（一括承認タスク）を追加。
+
 ## [1.1.8] - 2026/12/01
 ### Added
 - Copilot Chat用の宣言型エージェント（`copilot-chat`）が、Microsoft 365のデータ（Work IQ基盤）をグラウンディングに使えるよう、`src/.copilot-chat-bundle/declarativeAgent.json`に`capabilities`を追加（[#25](https://github.com/contracts-inc/legal-plugin/issues/25)）。追加したのは`OneDriveAndSharePoint`（過去契約書・雛形・社内規程）、`Email`（Outlookのメール）、`TeamsMessages`（Teamsのチャット・チャネル）、`People`の4つ。複数の顧客テナントに配布するパッケージのため、テナント固有のURLやメールボックスによる絞り込みは指定せず、サインインしたユーザーがアクセスできる範囲全体を参照対象とする。
