@@ -58,8 +58,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -362,9 +361,10 @@
                     "CREATION_REQUEST",
                     "LEGAL_CHECK",
                     "APPROVAL_REQUEST",
-                    "SIGNING"
+                    "SIGNING",
+                    "ENVELOPE_APPROVAL"
                   ],
-                  "description": "タスク種別"
+                  "description": "タスク種別（ENVELOPE_APPROVAL: 一括承認タスク）"
                 },
                 "issuerAccountId": {
                   "type": "string",
@@ -410,7 +410,8 @@
                         "MATTER",
                         "CREATION_REQUEST",
                         "SIGNING_REQUEST",
-                        "PROJECT_TICKET"
+                        "PROJECT_TICKET",
+                        "ENVELOPE_APPROVAL"
                       ],
                       "description": "タスクの作成元種別"
                     },
@@ -491,8 +492,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -543,8 +543,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -829,8 +828,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -1331,8 +1329,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -1647,8 +1644,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -2156,8 +2152,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -2488,6 +2483,172 @@
       }
     },
     {
+      "name": "create_document_from_my_template",
+      "description": "公開中の HTML Myテンプレートから契約書を作成する。指定した入力値をテンプレートの本文に入れる。\n\n## 呼ぶ前に\n- `list_my_template` でテンプレートの `id` を、`list_my_template_form_field` で入力項目を取得しておく\n- 通常項目は `fieldId`、当事者項目は `party.position` と `party.attribute` を、取得した値のまま指定する\n- 値は型に関わらず文字列で指定する。`DATE` は `yyyy-mm-dd`、`CHECKBOX` は `\"true\"` / `\"false\"`、\n  `SELECT` / `RADIO` は `options[].value` のいずれか\n- `editableByAuthor` が `false` の項目は指定できない\n- `inInputForm` が `true` で `required` が `AUTHOR` / `BOTH` の項目は、値が入っていないとエラーになる\n  （`defaultValue` があれば指定しなくてよい）\n- 指定しなかった項目はテンプレートの初期値になる\n\n## 主なエラー（`message.title`）\n- `my_template_not_published`: 下書きのテンプレートを指定した\n- `form_field_not_found`: テンプレートの本文にない項目を指定した\n- `form_field_not_editable`: 作成者が編集できない項目を指定した\n- `form_value_not_acceptable`: 値が受け付けられない（制約違反、選択肢にない値、日付・真偽値の書式違反、\n  1行テキストへの改行、同じ項目の重複指定など）\n- `form_value_required`: 必須の項目が空\n- `resource_not_found`（404）: テンプレートが存在しない、または HTML Myテンプレートでない\n`message.details` に対象の項目の識別子が入るので、値を直して呼び直す。これらのエラーでは契約書は作成されない。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "template_id": {
+            "description": "テンプレートID（UUID形式の文字列）。list_my_template の id。公開中のテンプレートだけ指定できる",
+            "type": "string"
+          },
+          "document_name": {
+            "description": "契約書名（150文字以内）。次の文字は使えない: \" \\ ' $",
+            "type": "string"
+          },
+          "folder_id": {
+            "description": "保存先フォルダID",
+            "type": "string"
+          },
+          "assignee_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当者アカウントID（UUID）。省略時は実行アカウント。担当者にも保存先へのアクセス権が必要"
+          },
+          "property_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "テンプレートの通常項目（fieldType が PROPERTY）の入力値。",
+                  "properties": {
+                    "fieldId": {
+                      "description": "通常項目の識別子。list_my_template_form_field が返した fieldId をそのまま指定する",
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "value": {
+                      "description": "入力値。種別に関わらず文字列で指定する。DATE は yyyy-mm-dd、CHECKBOX は \"true\" / \"false\"、SELECT / RADIO は options[].value のいずれか",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "fieldId",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "通常項目（fieldType が PROPERTY）の入力値のリスト。項目は fieldId で指定する"
+          },
+          "party_values": {
+            "anyOf": [
+              {
+                "items": {
+                  "description": "テンプレートの当事者項目（fieldType が PARTY）の入力値。",
+                  "properties": {
+                    "position": {
+                      "description": "契約上の立場名。list_my_template_form_field が返した party.position をそのまま指定する",
+                      "maxLength": 50,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "attribute": {
+                      "description": "当事者項目の属性。list_my_template_form_field が返した party.attribute をそのまま指定する",
+                      "enum": [
+                        "COMPANY_NAME",
+                        "PERSON_NAME",
+                        "ADDRESS"
+                      ],
+                      "type": "string"
+                    },
+                    "value": {
+                      "description": "入力値",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "position",
+                    "attribute",
+                    "value"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "当事者項目（fieldType が PARTY）の入力値のリスト。項目は position と attribute の組で指定する"
+          }
+        },
+        "required": [
+          "template_id",
+          "document_name",
+          "folder_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "作成した契約書ID"
+          },
+          "contract_automation": {
+            "type": "string",
+            "enum": [
+              "not_started",
+              "unknown"
+            ],
+            "description": "作成後の処理に失敗した場合だけ返す。not_started: Contract Automation を開始できなかった、unknown: 開始できたか確認できなかった"
+          },
+          "failed_step": {
+            "type": "string",
+            "enum": [
+              "me",
+              "contract_automation"
+            ],
+            "description": "作成後の処理で失敗した手順（失敗時のみ）"
+          },
+          "api_error": {
+            "type": "object",
+            "description": "作成後の処理で失敗した API の応答（失敗時のみ）",
+            "properties": {
+              "status_code": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "description": "HTTP ステータスコード。ネットワークエラー・タイムアウトの場合は null"
+              },
+              "body": {
+                "description": "API のレスポンスボディ。ネットワークエラー・タイムアウトの場合はエラー内容"
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（契約書を作成できなかった場合のみ）"
+          },
+          "message": {
+            "description": "契約書を作成できた場合は、作成後の処理の結果をユーザーに伝える文言。作成できなかった場合はエラーメッセージ"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
       "name": "update_document_version",
       "description": "指定した契約書の版を、アップロード済みの新しいファイルで更新する。\n\n事前に get_upload_url で取得した curl コマンドでファイルをアップロード済みである\n必要がある。内部で 2 段階の API コールを実行する:\n1. POST /temporary-files へファイルを一時アップロード\n2. POST /documents/{document_id}/versions で版を更新\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
@@ -2696,8 +2857,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -2757,8 +2917,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -2831,8 +2990,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -3650,8 +3808,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -3870,8 +4027,7 @@
             "description": "エラー種別（エラー時のみ）"
           },
           "message": {
-            "type": "string",
-            "description": "エラーメッセージ（エラー時のみ）"
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
           }
         }
       },
@@ -4933,6 +5089,319 @@
       }
     },
     {
+      "name": "list_my_template",
+      "description": "ワークスペースの HTML Myテンプレートの一覧を取得する。\n\nテンプレートから契約書を作成するときに、使うテンプレートの `id` を調べるために使う。\nテンプレート名と説明から候補を選び、候補が複数ある、または確信が持てない場合は\nテンプレート名を示してユーザーに確認する。\n\nHTML Myテンプレートだけを返す。Wordテンプレート・PDFテンプレートは含まない。\nテンプレートの入力項目は含まないため、`list_my_template_form_field` で取得する。\n\n全件を返さない（ページング）。`total_count` が返した件数より多い場合は、\n`page` を進めるか `name` で絞り込んで取得する。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "published": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": true,
+            "description": "公開状態で絞り込む。true は公開中のみ、false は下書きのみ、null は下書きを含むすべて。省略時は true（下書きのテンプレートからは契約書を作成できないため）。"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "テンプレート名の部分一致で絞り込む。省略時は絞り込まない。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "取得対象のページ番号。省略時は1。"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "1ページあたりの取得件数。省略時は10、最大100。"
+          },
+          "order_by": {
+            "anyOf": [
+              {
+                "enum": [
+                  "createdAt",
+                  "updatedAt",
+                  "name"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び変え対象。省略時は createdAt（作成日時）。"
+          },
+          "sort": {
+            "anyOf": [
+              {
+                "enum": [
+                  "asc",
+                  "desc"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "並び順。省略時は desc（降順）。"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "my_templates": {
+            "type": "array",
+            "description": "HTML Myテンプレートの一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "テンプレートID"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "テンプレート名"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "説明文。未設定の場合は null"
+                },
+                "published": {
+                  "type": "boolean",
+                  "description": "公開状態（true: 公開、false: 下書き）"
+                },
+                "contractPropertyId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "テンプレートに紐づく契約項目セットID。紐づいていない場合は null"
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "条件に合致するテンプレートの総件数（ページングで絞られる前の件数）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_my_template_form_field",
+      "description": "HTML Myテンプレートの入力項目（フォーム入力項目）の一覧を取得する。\n\nテンプレートから契約書を作成する前に、どの項目にどの値を入れるかを決めるために使う。\n\n## 項目の識別方法（作成時にそのまま指定する）\n- `fieldType` が `PROPERTY` の項目は `fieldId` で識別する\n- `fieldType` が `PARTY`（当事者項目）の項目は `party.position` と `party.attribute` の組で識別する\n\n## 値の指定\n- 値は型に関わらず文字列で指定する。`DATE` は `yyyy-mm-dd`、`CHECKBOX` は `\"true\"` / `\"false\"`、\n  `SELECT` / `RADIO` は `options[].value` のいずれか\n- `editableByAuthor` が `false` の項目は値を指定できない\n- `required` が `AUTHOR` または `BOTH` の項目は、値が必須（`defaultValue` があればそのままでもよい）\n- 指定しなかった項目はテンプレートの初期値（`defaultValue`）になる\n\n存在しないテンプレート、HTML Myテンプレートでないテンプレートを指定するとエラー（404）になる。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "template_id": {
+            "description": "テンプレートID（UUID形式の文字列）。`list_my_template` の `id`。",
+            "type": "string"
+          },
+          "input_form_only": {
+            "default": true,
+            "description": "true の場合、テンプレートで入力フォームの項目として設定されている項目だけを返す。false にすると本文にだけある入力欄も返し、条文本文が defaultValue に入るため結果が大きくなる。省略時は true。",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "template_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "form_fields": {
+            "type": "array",
+            "description": "フォーム入力項目の一覧。配列の順序がテンプレートの入力フォームの表示順を表す",
+            "items": {
+              "type": "object",
+              "properties": {
+                "fieldType": {
+                  "type": "string",
+                  "enum": [
+                    "PROPERTY",
+                    "PARTY"
+                  ],
+                  "description": "項目の種別。PROPERTY は fieldId、PARTY は party.position と party.attribute で識別する"
+                },
+                "fieldId": {
+                  "type": "string",
+                  "description": "通常項目の識別子（PROPERTY のみ）"
+                },
+                "party": {
+                  "type": "object",
+                  "description": "当事者項目の識別情報（PARTY のみ）",
+                  "properties": {
+                    "position": {
+                      "type": "string",
+                      "description": "契約上の立場名（例: 甲）"
+                    },
+                    "attribute": {
+                      "type": "string",
+                      "enum": [
+                        "COMPANY_NAME",
+                        "PERSON_NAME",
+                        "ADDRESS"
+                      ],
+                      "description": "当事者項目の属性"
+                    },
+                    "isSelf": {
+                      "type": "boolean",
+                      "description": "自社側の当事者か。判定できない場合は返らない"
+                    }
+                  }
+                },
+                "property": {
+                  "type": "object",
+                  "description": "紐づく契約項目。紐づいていない場合は返らない",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "PRESET",
+                        "CUSTOM"
+                      ]
+                    },
+                    "propertyId": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "label": {
+                  "type": "string",
+                  "description": "表示ラベル"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "TEXT",
+                    "TEXTAREA",
+                    "DATE",
+                    "SELECT",
+                    "CHECKBOX",
+                    "RADIO"
+                  ],
+                  "description": "入力欄の種別"
+                },
+                "defaultValue": {
+                  "type": "string",
+                  "description": "テンプレートの初期値。未設定の場合は返らない"
+                },
+                "options": {
+                  "type": "array",
+                  "description": "選択肢（SELECT / RADIO のみ）",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": "string",
+                        "description": "選択時に指定する値"
+                      },
+                      "label": {
+                        "type": "string",
+                        "description": "選択肢の表示ラベル"
+                      }
+                    }
+                  }
+                },
+                "required": {
+                  "type": "string",
+                  "enum": [
+                    "NONE",
+                    "AUTHOR",
+                    "PARTNER",
+                    "BOTH"
+                  ],
+                  "description": "入力必須の区分"
+                },
+                "editableByAuthor": {
+                  "type": "boolean",
+                  "description": "契約書の作成者が編集できるか"
+                },
+                "editableByPartyPositions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "編集できる相手方の立場名"
+                },
+                "inInputForm": {
+                  "type": "boolean",
+                  "description": "入力フォームの項目として設定されているか"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
       "name": "relate_contracts",
       "description": "【非推奨】指定された複数の契約を関連付けする。\n\n## 副作用\n- 対象契約のうち、既に基本契約なしの関連契約グループに属している契約がある場合、\n  **そのグループ全体が今回の関連付け対象に吸収される**（指定外の契約まで巻き込まれる）。\n- 事前に対象契約の関連状況を確認することを推奨。\n\n## エラーケース\n- 既に他グループの基本契約配下にある契約を含む場合: `can_not_relate_contract`\n- 基本契約付きグループ同士を統合しようとした場合: `invalid_contract_relation`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
@@ -5972,6 +6441,323 @@
           "requestForm": {
             "type": "object",
             "description": "更新後の依頼フォームの設定（成功時のみ）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "list_approval_flow",
+      "description": "承認フローの一覧を取得する。承認依頼の申請（create_approval_request）で選ぶフローの候補を探すために使う。\n\n各フローは ID・種類・名前・説明・件名/コメントの初期値・利用できるチーム・承認ステップ（承認者の種類とID）に絞って返す。\n\nUsage:\n    1. 先に申請者のチームを決める（list_team の member_account_id で自分の所属チームを取得し、複数あればユーザーに選んでもらう）。\n    2. `available_team_ids=[そのチームID]` で呼ぶ。そのチーム向けの共通フロー、そのチームの承認ルートがある\n       チーム別フロー、全チームで利用可能な共通フローがまとめて返る。\n    3. 取得したフローの名前・説明をユーザーに提示し、使うフローを選んでもらう。推測で決めない。\n       チーム別フロー（TEAM_BASED）を選んだ場合は、申請者のチームが teamIds に含まれることを確かめる。\n    4. 選んだフローの id を create_approval_request の approval_flow_id に、\n       TEAM_BASED の場合は申請者のチームIDを requester_team_id に指定する。\n\n承認者の名前は返らない。ユーザーに承認ルートを説明する場合は list_account / list_team で名前を引くこと。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "承認フロー名の部分一致検索文字列"
+          },
+          "available_team_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "承認フローを利用できるチームのID（UUID）のリスト。指定すると、そのチームで使えるフローと全チームで利用可能な共通フローをまとめて返す。このとき available_to_all_teams・page・page_size は使わない。"
+          },
+          "available_to_all_teams": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "true を指定すると、全チームで利用可能な共通フローのみを取得する。"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 1,
+            "description": "取得対象のページ番号（available_team_ids 指定時は使わない）"
+          },
+          "page_size": {
+            "anyOf": [
+              {
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 10,
+            "description": "1ページあたりの取得件数（available_team_ids 指定時は使わない）"
+          }
+        },
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "approval_flows": {
+            "type": "array",
+            "description": "承認フロー一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "承認フローID（create_approval_request の approval_flow_id に指定する）"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "COMMON",
+                    "TEAM_BASED"
+                  ],
+                  "description": "COMMON: 共通フロー / TEAM_BASED: 申請者のチームごとに承認ルートが異なるフロー"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "承認フロー名"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "承認フローの説明"
+                },
+                "presetTaskName": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "件名の初期値"
+                },
+                "presetComment": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "コメントの初期値"
+                },
+                "stepsAppendable": {
+                  "type": "boolean",
+                  "description": "承認ステップを任意に追加できるか（このツールでは追加ステップは指定できない）"
+                },
+                "targetTeamIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "description": "利用できるチームID（COMMON のみ）。空配列は全チームで利用可能"
+                },
+                "teamIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "description": "承認ルートがあるチームID（TEAM_BASED のみ）。申請者のチームがここに含まれる必要がある"
+                },
+                "steps": {
+                  "type": "array",
+                  "description": "承認ステップ（承認順）",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "description": "ステップ名"
+                      },
+                      "approvers": {
+                        "type": "array",
+                        "description": "承認者。名前は含まれないため、必要なら list_account / list_team で解決する",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "enum": [
+                                "ACCOUNT",
+                                "TEAM"
+                              ],
+                              "description": "承認者の種類"
+                            },
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "description": "アカウントID またはチームID"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "teamSteps": {
+                  "type": "object",
+                  "description": "チームIDごとの承認ステップ（TEAM_BASED のみ。available_team_ids 指定時はそのチームのみ）",
+                  "additionalProperties": {
+                    "type": "array",
+                    "description": "承認ステップ（承認順）",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "ステップ名"
+                        },
+                        "approvers": {
+                          "type": "array",
+                          "description": "承認者。名前は含まれないため、必要なら list_account / list_team で解決する",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "enum": [
+                                  "ACCOUNT",
+                                  "TEAM"
+                                ],
+                                "description": "承認者の種類"
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "description": "アカウントID またはチームID"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "total_count": {
+            "type": "integer",
+            "description": "条件に合致する総件数（available_team_ids 未指定で、取得できた場合のみ）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージ（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "create_approval_request",
+      "description": "契約書の承認依頼を申請する。\n\n申請すると契約書は編集できなくなり、このツール（MCP）からは取り下げられない。\n\nUsage:\n    1. 契約書のステータスが作成中（CREATING）または締結差し戻し（SIGNING_REJECT）であることを\n       list_documents で確かめる。それ以外のステータスでは申請できない。\n    2. （推奨）get_document_property_values で締結日・当事者など主要項目の空欄を確かめ、\n       空欄があればユーザーに伝える。\n    3. list_team で申請者のチームを決める。複数あればユーザーに選んでもらう。\n    4. list_approval_flow を available_team_ids=[申請者のチームID] で呼び、使えるフローを取得する。\n       候補が複数あれば名前・説明を提示してユーザーに選んでもらう。推測で決めない。\n       チーム別フロー（TEAM_BASED）の場合は requester_team_id が必須。\n    5. 選んだフローに presetTaskName / presetComment があれば、件名（task_name）・コメント（task_comment）の\n       初期値としてユーザーに提案する。\n    6. 申請すると契約書は編集できなくなり、MCP からは取り下げられない。実行前に\n       契約書名・フロー名・申請者チーム・件名・コメントをユーザーに提示し、明示的な承認を得てから実行する。\n    7. 申請後の状況は、list_documents（契約書ステータス APPROVAL_PROGRESS / APPROVAL_COMPLETE）と\n       list_task（task_type=APPROVAL_REQUEST。担当者が現在の承認者）で確かめる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで承認タスクの作成が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n\n## 主なエラー（400）\n- `document_not_approvable`: 契約書のステータスが申請できる状態ではない。\n- `document_in_contract_automation`: 契約業務自動化（CA）の実行中の契約書は申請できない。\n- `new_approval_request_not_enabled`: 新しい承認申請の機能が無効なワークスペースでは使えない。\n- `request_team_has_not_been_specified` / `requester_team_does_not_have_approval_process`:\n  チーム別フローで申請者のチームが未指定、またはそのチームの承認ルートがない。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "承認を申請する契約書のID（UUID）",
+            "type": "string"
+          },
+          "approval_flow_id": {
+            "description": "使う承認フローのID（UUID）。list_approval_flow で取得した id を指定する。",
+            "type": "string"
+          },
+          "task_name": {
+            "description": "承認申請の件名（承認タスクの名前、75文字以内）。承認フローに presetTaskName があれば初期値として使う。",
+            "maxLength": 75,
+            "minLength": 1,
+            "type": "string"
+          },
+          "task_comment": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "承認申請のコメント（2000文字以内）。承認フローに presetComment があれば初期値として使う。"
+          },
+          "requester_team_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "申請者のチームID（UUID）。チーム別フロー（TEAM_BASED）では必須。共通フロー（COMMON）では省略できる。"
+          }
+        },
+        "required": [
+          "document_id",
+          "approval_flow_id",
+          "task_name"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "approval_request_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "作成した承認申請のID"
           },
           "error": {
             "type": "string",

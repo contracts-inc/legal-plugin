@@ -71,6 +71,10 @@
       "description": "署名付きURLでアップロード済みのファイルから契約書を作成し、画面からアップロードした場合と同じく\nAI-OCR または Contract Automation を開始する。\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して契約書リソースを作成する。\n\n`contract_property_id` には `list_contract_property` で取得した契約項目IDを指定する。\n指定した場合はその契約項目の Contract Automation（定型）、省略した場合は非定型の\nContract Automation の対象になる。\n\n## 作成後の処理\n契約書の作成後、ワークスペースの設定に応じて次のどちらかを行い、結果を `ai_ocr` と\n`contract_automation` で返す。\n- AI-OCR が有効な場合: AI-OCR を開始する（`ai_ocr`=started、`contract_automation`=waiting_for_ai_ocr）。\n  読み取りの完了は待たない。読み取りが完了すると、Contract Automation が設定されていれば自動で始まる。\n- AI-OCR が無効な場合: Contract Automation を開始する（`ai_ocr`=not_enabled）。\n  `contract_automation` は started（開始した）または not_configured（設定されていないため始まらない）。\n\n作成後の処理に失敗してもエラーにはせず、`document_id` に加えて `failed_step` と `api_error` を返す。\n契約書は作成済みのため、結果がどの値でもこのツールを再実行しない（再実行すると契約書がもう1件作成される）。\n`message` の内容をユーザーに伝え、必要に応じて CLM 画面で契約書を確認してもらう。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。"
     },
     {
+      "name": "create_document_from_my_template",
+      "description": "公開中の HTML Myテンプレートから契約書を作成する。指定した入力値をテンプレートの本文に入れる。\n\n## 呼ぶ前に\n- `list_my_template` でテンプレートの `id` を、`list_my_template_form_field` で入力項目を取得しておく\n- 通常項目は `fieldId`、当事者項目は `party.position` と `party.attribute` を、取得した値のまま指定する\n- 値は型に関わらず文字列で指定する。`DATE` は `yyyy-mm-dd`、`CHECKBOX` は `\"true\"` / `\"false\"`、\n  `SELECT` / `RADIO` は `options[].value` のいずれか\n- `editableByAuthor` が `false` の項目は指定できない\n- `inInputForm` が `true` で `required` が `AUTHOR` / `BOTH` の項目は、値が入っていないとエラーになる\n  （`defaultValue` があれば指定しなくてよい）\n- 指定しなかった項目はテンプレートの初期値になる\n\n## 主なエラー（`message.title`）\n- `my_template_not_published`: 下書きのテンプレートを指定した\n- `form_field_not_found`: テンプレートの本文にない項目を指定した\n- `form_field_not_editable`: 作成者が編集できない項目を指定した\n- `form_value_not_acceptable`: 値が受け付けられない（制約違反、選択肢にない値、日付・真偽値の書式違反、\n  1行テキストへの改行、同じ項目の重複指定など）\n- `form_value_required`: 必須の項目が空\n- `resource_not_found`（404）: テンプレートが存在しない、または HTML Myテンプレートでない\n`message.details` に対象の項目の識別子が入るので、値を直して呼び直す。これらのエラーでは契約書は作成されない。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。"
+    },
+    {
       "name": "update_document_version",
       "description": "指定した契約書の版を、アップロード済みの新しいファイルで更新する。\n\n事前に get_upload_url で取得した curl コマンドでファイルをアップロード済みである\n必要がある。内部で 2 段階の API コールを実行する:\n1. POST /temporary-files へファイルを一時アップロード\n2. POST /documents/{document_id}/versions で版を更新\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
     },
@@ -135,6 +139,14 @@
       "description": "ワークスペースの契約項目（契約類型）の一覧を取得する。\n\n`create_document_from_uploaded_file` の `contract_property_id` に指定する契約項目IDを調べるために使う。\n契約項目名と説明から候補を選び、候補が複数ある、または確信が持てない場合は\n契約項目名を示してユーザーに確認する。\n契約項目を指定せずに契約書を作成した場合は、非定型の Contract Automation の対象になる。\n\nワークスペースの契約項目を全件返す。テンプレートから作成された契約項目は含まない。"
     },
     {
+      "name": "list_my_template",
+      "description": "ワークスペースの HTML Myテンプレートの一覧を取得する。\n\nテンプレートから契約書を作成するときに、使うテンプレートの `id` を調べるために使う。\nテンプレート名と説明から候補を選び、候補が複数ある、または確信が持てない場合は\nテンプレート名を示してユーザーに確認する。\n\nHTML Myテンプレートだけを返す。Wordテンプレート・PDFテンプレートは含まない。\nテンプレートの入力項目は含まないため、`list_my_template_form_field` で取得する。\n\n全件を返さない（ページング）。`total_count` が返した件数より多い場合は、\n`page` を進めるか `name` で絞り込んで取得する。"
+    },
+    {
+      "name": "list_my_template_form_field",
+      "description": "HTML Myテンプレートの入力項目（フォーム入力項目）の一覧を取得する。\n\nテンプレートから契約書を作成する前に、どの項目にどの値を入れるかを決めるために使う。\n\n## 項目の識別方法（作成時にそのまま指定する）\n- `fieldType` が `PROPERTY` の項目は `fieldId` で識別する\n- `fieldType` が `PARTY`（当事者項目）の項目は `party.position` と `party.attribute` の組で識別する\n\n## 値の指定\n- 値は型に関わらず文字列で指定する。`DATE` は `yyyy-mm-dd`、`CHECKBOX` は `\"true\"` / `\"false\"`、\n  `SELECT` / `RADIO` は `options[].value` のいずれか\n- `editableByAuthor` が `false` の項目は値を指定できない\n- `required` が `AUTHOR` または `BOTH` の項目は、値が必須（`defaultValue` があればそのままでもよい）\n- 指定しなかった項目はテンプレートの初期値（`defaultValue`）になる\n\n存在しないテンプレート、HTML Myテンプレートでないテンプレートを指定するとエラー（404）になる。"
+    },
+    {
       "name": "relate_contracts",
       "description": "【非推奨】指定された複数の契約を関連付けする。\n\n## 副作用\n- 対象契約のうち、既に基本契約なしの関連契約グループに属している契約がある場合、\n  **そのグループ全体が今回の関連付け対象に吸収される**（指定外の契約まで巻き込まれる）。\n- 事前に対象契約の関連状況を確認することを推奨。\n\n## エラーケース\n- 既に他グループの基本契約配下にある契約を含む場合: `can_not_relate_contract`\n- 基本契約付きグループ同士を統合しようとした場合: `invalid_contract_relation`\n- 指定した契約IDが存在しない場合: `resource_not_found`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約管理 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
     },
@@ -169,6 +181,14 @@
     {
       "name": "update_request_form",
       "description": "依頼フォームの設定（フォーム名・説明・デフォルト件名・デフォルト担当・利用するタスク種別・表示/必須の設定）を更新する。\n\n変更したい項目だけを指定する。指定しなかった項目は現在の設定のまま変わらない。\n依頼フォームの入力項目（get_request_form_properties で取得する項目）の編集には対応しない。\n\n## 注意\n- 更新は依頼フォームの現在の設定を取得してから、指定した項目だけを差し替えて保存する。\n  取得から保存までの間に画面で変更された内容は、取得時点の値に戻る。\n- 依頼フォームの設定はワークスペース全体に影響する（デフォルト担当を変えると依頼の届け先が変わる等）。\n  更新する前に、変更する項目と変更後の値をユーザーに確認すること。\n- 必須（required_*）を true にする項目は、表示（display_*）も true にする必要がある。\n- 利用するタスク種別（used_document_creation_request / used_legal_check）は、どちらか一方を true にする必要がある。\n\n## エラーケース\n- 更新する項目を1つも指定しない場合: `invalid_argument`（API は呼び出さない）\n- request_form_id が UUID 形式でない場合: `invalid_argument`（API は呼び出さない）\n- 表示しない項目を必須にした場合: `invalid_argument`（API は呼び出さない）\n- 利用するタスク種別がどちらも false になる場合: `invalid_argument`（API は呼び出さない）\n- 文字数の上限を超える場合: ツール入力の検証エラー（API は呼び出さない）\n- 依頼フォームが存在しない・他のワークスペースのフォームの場合: `api_error status_code: 404`\n- フォーム名が重複している、存在しない担当を指定した場合など: `api_error status_code: 400`\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「ワークスペース管理 > 契約項目設定 > 更新」が許可されている必要がある。"
+    },
+    {
+      "name": "list_approval_flow",
+      "description": "承認フローの一覧を取得する。承認依頼の申請（create_approval_request）で選ぶフローの候補を探すために使う。\n\n各フローは ID・種類・名前・説明・件名/コメントの初期値・利用できるチーム・承認ステップ（承認者の種類とID）に絞って返す。\n\nUsage:\n    1. 先に申請者のチームを決める（list_team の member_account_id で自分の所属チームを取得し、複数あればユーザーに選んでもらう）。\n    2. `available_team_ids=[そのチームID]` で呼ぶ。そのチーム向けの共通フロー、そのチームの承認ルートがある\n       チーム別フロー、全チームで利用可能な共通フローがまとめて返る。\n    3. 取得したフローの名前・説明をユーザーに提示し、使うフローを選んでもらう。推測で決めない。\n       チーム別フロー（TEAM_BASED）を選んだ場合は、申請者のチームが teamIds に含まれることを確かめる。\n    4. 選んだフローの id を create_approval_request の approval_flow_id に、\n       TEAM_BASED の場合は申請者のチームIDを requester_team_id に指定する。\n\n承認者の名前は返らない。ユーザーに承認ルートを説明する場合は list_account / list_team で名前を引くこと。"
+    },
+    {
+      "name": "create_approval_request",
+      "description": "契約書の承認依頼を申請する。\n\n申請すると契約書は編集できなくなり、このツール（MCP）からは取り下げられない。\n\nUsage:\n    1. 契約書のステータスが作成中（CREATING）または締結差し戻し（SIGNING_REJECT）であることを\n       list_documents で確かめる。それ以外のステータスでは申請できない。\n    2. （推奨）get_document_property_values で締結日・当事者など主要項目の空欄を確かめ、\n       空欄があればユーザーに伝える。\n    3. list_team で申請者のチームを決める。複数あればユーザーに選んでもらう。\n    4. list_approval_flow を available_team_ids=[申請者のチームID] で呼び、使えるフローを取得する。\n       候補が複数あれば名前・説明を提示してユーザーに選んでもらう。推測で決めない。\n       チーム別フロー（TEAM_BASED）の場合は requester_team_id が必須。\n    5. 選んだフローに presetTaskName / presetComment があれば、件名（task_name）・コメント（task_comment）の\n       初期値としてユーザーに提案する。\n    6. 申請すると契約書は編集できなくなり、MCP からは取り下げられない。実行前に\n       契約書名・フロー名・申請者チーム・件名・コメントをユーザーに提示し、明示的な承認を得てから実行する。\n    7. 申請後の状況は、list_documents（契約書ステータス APPROVAL_PROGRESS / APPROVAL_COMPLETE）と\n       list_task（task_type=APPROVAL_REQUEST。担当者が現在の承認者）で確かめる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで承認タスクの作成が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。"
     }
   ],
   "runtimes": [
@@ -201,6 +221,7 @@
         "get_document_text",
         "list_document_version",
         "create_document_from_uploaded_file",
+        "create_document_from_my_template",
         "update_document_version",
         "list_folder",
         "create_folder",
@@ -217,6 +238,8 @@
         "remove_parent_contract",
         "list_contract_metadata_key",
         "list_contract_property",
+        "list_my_template",
+        "list_my_template_form_field",
         "relate_contracts",
         "reset_related_contract",
         "list_attachment_files",
@@ -225,7 +248,9 @@
         "create_document_creation_request",
         "list_request_form",
         "get_request_form_properties",
-        "update_request_form"
+        "update_request_form",
+        "list_approval_flow",
+        "create_approval_request"
       ]
     }
   ]
