@@ -2,8 +2,8 @@
 
 ## [1.1.9] - 2026/12/14
 ### Added
-- Copilot Chat用の宣言型エージェント（`copilot-chat`）から、2026/12/07に本番リリースされたContractS CLM MCPのツール5件を使えるようにした。承認依頼の申請（`list_approval_flow`・`create_approval_request`）と、Myテンプレートからの契約書作成（`list_my_template`・`list_my_template_form_field`・`create_document_from_my_template`）。`copilot-chat`は使えるツールを`contracts-mcp-plugin.json`の`functions`／`run_for_functions`に固定で列挙しているため、これまでCopilot Chatからはこれらのツールを呼び出せなかった（Cowork用は`tools/list`でサーバーから取得するため影響なし）。
-  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: contracts-mcpの`production`ブランチ（`ae09d14`）のツール定義46件に更新。
+- Copilot Chat用の宣言型エージェント（`copilot-chat`）から、2026/12/07と2026/12/14に本番リリースされたContractS CLM MCPのツール5件を使えるようにした。承認依頼の申請（`list_approval_flow`・`create_approval_request`）と、Myテンプレートからの契約書作成（`list_my_template`・`list_my_template_form_field`・`create_document_from_my_template`）。`copilot-chat`は使えるツールを`contracts-mcp-plugin.json`の`functions`／`run_for_functions`に固定で列挙しているため、これまでCopilot Chatからはこれらのツールを呼び出せなかった（Cowork用は`tools/list`でサーバーから取得するため影響なし）。
+  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: contracts-mcpの`production`ブランチ（`723aba4`）のツール定義46件に更新。12/14リリースの旧承認フロー対応（`list_approval_flow`の引数`document_id`、`create_approval_request`の説明とエラー一覧の更新）を含む。
   - `src/.copilot-chat-bundle/contracts-mcp-plugin.json`: `functions`と`run_for_functions`に5件を追加し、計46件とした。`functions[].description`が上限1024文字を超える2件（`create_approval_request`・`create_document_from_my_template`）は、1024文字以内の文末で切り詰めた（完全な説明は静的ツール定義の側に残る）。
 ### Changed
 - `contracts-mcp-tools.json`の既存ツールのうち12件の`outputSchema`を、`production`ブランチに合わせて更新。タスク種別（`list_task`ほか）に`ENVELOPE_APPROVAL`（一括承認タスク）を追加し、エラー時の`message`の説明を「エラーメッセージまたは詳細（エラー時のみ）」に変更（型の指定はなくなった）。既存ツールの`description`と`inputSchema`は変わっていない。
