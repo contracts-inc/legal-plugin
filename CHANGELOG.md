@@ -2,11 +2,11 @@
 
 ## [1.1.10] - 2026/12/23
 ### Added
-- Copilot Chat用の宣言型エージェント（`copilot-chat`）から、ContractS CLM MCPのタスクの担当者変更ツール`change_task_assignees`を使えるようにした（[v3/holmes-specific#7808](https://gitlab.contracts.co.jp/v3/holmes-specific/-/work_items/7808)）。
-  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: contracts-mcpの`main`ブランチ（`e3e160b`）の`tools/list`の結果から、`change_task_assignees`の定義を追加し、計47件とした。既存46件の定義は変えていない。
-  - `src/.copilot-chat-bundle/contracts-mcp-plugin.json`: `functions`と`run_for_functions`に`change_task_assignees`を追加し、計47件とした。`description`は1024文字以内のため切り詰めていない。
+- Copilot Chat用の宣言型エージェント（`copilot-chat`）から、ContractS CLM MCPのタスクの担当者変更ツール`change_task_assignees`と、契約書の引き継ぎツール`transfer_documents`を使えるようにした（[v3/holmes-specific#7808](https://gitlab.contracts.co.jp/v3/holmes-specific/-/work_items/7808)）。
+  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: contracts-mcpの`production`ブランチ（`e036209`）の`tools/list`の結果から、2件の定義を追加し、計48件とした。既存46件の定義は変えていない。
+  - `src/.copilot-chat-bundle/contracts-mcp-plugin.json`: `functions`と`run_for_functions`に2件を追加し、計48件とした。`functions[].description`が上限1024文字を超える`transfer_documents`は、1024文字以内の文末で切り詰めた（完全な説明は静的ツール定義の側に残る）。
 ### Notes
-- `change_task_assignees`は、この時点ではcontracts-mcpの`production`ブランチに未反映。contracts-mcpの本番リリースに合わせてマージする。
+- `production`ブランチでは既存ツール19件の説明なども更新されているが、このバージョンには含めていない。
 - 配布済みのCopilot Chat用エージェントで新しいツールを使うには、管理者に新しい`copilot-chat-plugin-bundle.zip`を展開し直してもらう必要がある。
 
 ## [1.1.9] - 2026/12/14
