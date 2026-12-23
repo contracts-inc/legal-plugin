@@ -23,6 +23,10 @@
       "description": "指定されたタスクを完了する。\n\n完了時フォームを持つタスクの場合は form_item_values で必須項目の入力値を指定する。\n入力値はタスクが保持するフォーム定義に対して検証され、未入力や型不一致があると\nAPI 側で 400 エラーとなる。フォームを持たないタスクでは form_item_values を省略する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。"
     },
     {
+      "name": "change_task_assignees",
+      "description": "指定されたタスクの担当者を変更する（1 件ずつ）。\n\n担当者は指定した担当アカウント・担当チームでまるごと置き換わる。残す担当者・担当チームも\n含めて渡す。例: 担当が A さんと C さんのタスクで A さんだけ B さんに替える場合は\nassignee_account_ids=[B, C] を指定する。担当チームを持つタスクでは、残す担当チームも\nassignee_team_ids に指定する（省略すると担当チームが外れる）。\n担当から外れたアカウントはタスクの共有者に残る。\n担当アカウントIDと担当チームIDをどちらも空にすると 400（`task_assignee_required`）になる。\n\n対象は未完了のタスク（`list_task` の status=\"PROCESSING\"）だけにする。API は完了済みのタスクを止めない。\n今の担当者は `list_task` の assignee（type=ACCOUNT / TEAM の taskAssigneeId）で確かめる。\n\n締結タスクは担当者を変更できず、400（`signing_task_cannot_be_reassigned`）になる。\n「担当者または依頼者のみ編集を許可する」にチェックが入っているタスクは、そのタスクの依頼者・担当者\n（担当チームのメンバーを含む）以外のアカウントで実行すると 400（`can_not_task_edit`）になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行者か新しい担当者が保存先にアクセスできない場合は 403（`folder_is_not_accessible`）になる。"
+    },
+    {
       "name": "list_task_comment",
       "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。"
     },
@@ -45,6 +49,10 @@
     {
       "name": "list_documents",
       "description": "契約書名・当事者名・ステータスなどの条件で契約書を一覧取得し、契約書IDを特定する。\n\n締結前（作成中・承認中・承認済み・締結進行中など）の契約書も対象になる。\n締結済みの契約を当事者・契約期間・自動更新などの契約情報で検索する場合は\n`list_metadata_version_contract` を使う。\n\n例: A社との業務委託契約書を探す場合は keyword=\"業務委託\", party_name=\"A社\" を指定する。\nkeyword は契約書名の1単語の部分一致のみ。party_name と statuses は取得結果を MCP 側で絞り込むため、\nkeyword や folder_id でできるだけ候補を絞ってから使う。\n当事者が未入力の契約書は party_name を指定すると返らない。見つからない場合は party_name を外し、\nkeyword などで探して documentName から判断する。\ntruncated が true の場合は確認していない契約書が残っているため、条件を絞って再検索する。\n\n閲覧制限などでアクセスできない契約書は返らない。"
+    },
+    {
+      "name": "transfer_documents",
+      "description": "複数の契約書を、引き継ぎ元のアカウントから引き継ぎ先のアカウントへまとめて引き継ぐ。\n\n担当者変更ではなく引き継ぎのツール。契約書ごとに、次の設定が引き継ぎ元から引き継ぎ先へ入れ替わる。\n- 契約書の担当者\n- 契約書のフォロワー\n- リマインダー（期限通知の通知先）\n- 閲覧制限の閲覧可能者（閲覧制限を設定している場合、引き継ぎ元が外れ、引き継ぎ先が足される）\n\n## 使い方\n- 対象は担当者が引き継ぎ元のアカウントである契約書だけにする。\n  `list_documents` に assignee_account_ids=引き継ぎ元のアカウントID を指定して絞り込み、\n  返った契約書（assigneeAccountId が引き継ぎ元のアカウントIDと一致するもの）を選ぶ。\n- 担当者が引き継ぎ元でない契約書は API が 400（`transfer_failed`）を返し、failed に入る。\n  担当者がすでに引き継ぎ先の契約書は、何も変えずに succeeded に入る（呼び直しても二重に引き継がれない）。\n- `list_documents` の truncated が true のときは、返った契約書を引き継いだあとに、もう一度\n  `list_documents` を同じ条件で呼び、残りの契約書を同じように引き継ぐ。\n  引き継いだ契約書は担当者が引き継ぎ先に替わるので、一覧に出なくなる。\n  failed に入った契約書は担当者が替わらず一覧に残るので、呼び直したあとの対象から外す。\n- 実行前に、対象の契約書の一覧（契約書名）と引き継ぎ元・引き継ぎ先をユーザーに見せ、\n  明示的な OK をもらってから呼ぶ。\n- 1 回に渡せるのは 20件まで。超える場合は 20件以下に分けて呼ぶ。\n  超えて渡すと 1 件も処理せず error=too_many_documents を返す。\n- UUID形式でない契約書IDが 1 件でも混ざっていると、1 件も処理せず error=invalid_argument を返す。\n- 契約書を 1 件ずつ順に引き継ぎ、1 件失敗しても残りを続ける。成功した契約書IDを succeeded、\n  失敗した契約書を failed（id / status / title）で返す。failed の契約書はユーザーに伝える。\n- 同じ契約書IDは 1 回にまとめる。"
     },
     {
       "name": "download_document",
@@ -209,12 +217,14 @@
         "get_upload_url",
         "list_task",
         "complete_task",
+        "change_task_assignees",
         "list_task_comment",
         "post_task_comment",
         "post_document_comment",
         "list_document_comment",
         "list_comment",
         "list_documents",
+        "transfer_documents",
         "download_document",
         "change_document_property_values",
         "get_document_property_values",

@@ -554,6 +554,67 @@
       }
     },
     {
+      "name": "change_task_assignees",
+      "description": "指定されたタスクの担当者を変更する（1 件ずつ）。\n\n担当者は指定した担当アカウント・担当チームでまるごと置き換わる。残す担当者・担当チームも\n含めて渡す。例: 担当が A さんと C さんのタスクで A さんだけ B さんに替える場合は\nassignee_account_ids=[B, C] を指定する。担当チームを持つタスクでは、残す担当チームも\nassignee_team_ids に指定する（省略すると担当チームが外れる）。\n担当から外れたアカウントはタスクの共有者に残る。\n担当アカウントIDと担当チームIDをどちらも空にすると 400（`task_assignee_required`）になる。\n\n対象は未完了のタスク（`list_task` の status=\"PROCESSING\"）だけにする。API は完了済みのタスクを止めない。\n今の担当者は `list_task` の assignee（type=ACCOUNT / TEAM の taskAssigneeId）で確かめる。\n\n締結タスクは担当者を変更できず、400（`signing_task_cannot_be_reassigned`）になる。\n「担当者または依頼者のみ編集を許可する」にチェックが入っているタスクは、そのタスクの依頼者・担当者\n（担当チームのメンバーを含む）以外のアカウントで実行すると 400（`can_not_task_edit`）になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行者か新しい担当者が保存先にアクセスできない場合は 403（`folder_is_not_accessible`）になる。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "担当者を変更するタスクのID（UUID）",
+            "type": "string"
+          },
+          "assignee_account_ids": {
+            "description": "変更後の担当アカウントIDのリスト（UUID）。残す担当者も含めた全体を指定する。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "assignee_team_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "変更後の担当チームIDのリスト（UUID）。残す担当チームも含めた全体を指定する。省略時は空リストとして送る（担当チームなしになる）。"
+          }
+        },
+        "required": [
+          "id",
+          "assignee_account_ids"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
       "name": "list_task_comment",
       "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
       "inputSchema": {
@@ -1863,6 +1924,96 @@
           },
           "message": {
             "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "transfer_documents",
+      "description": "複数の契約書を、引き継ぎ元のアカウントから引き継ぎ先のアカウントへまとめて引き継ぐ。\n\n担当者変更ではなく引き継ぎのツール。契約書ごとに、次の設定が引き継ぎ元から引き継ぎ先へ入れ替わる。\n- 契約書の担当者\n- 契約書のフォロワー\n- リマインダー（期限通知の通知先）\n- 閲覧制限の閲覧可能者（閲覧制限を設定している場合、引き継ぎ元が外れ、引き継ぎ先が足される）\n\n## 使い方\n- 対象は担当者が引き継ぎ元のアカウントである契約書だけにする。\n  `list_documents` に assignee_account_ids=引き継ぎ元のアカウントID を指定して絞り込み、\n  返った契約書（assigneeAccountId が引き継ぎ元のアカウントIDと一致するもの）を選ぶ。\n- 担当者が引き継ぎ元でない契約書は API が 400（`transfer_failed`）を返し、failed に入る。\n  担当者がすでに引き継ぎ先の契約書は、何も変えずに succeeded に入る（呼び直しても二重に引き継がれない）。\n- `list_documents` の truncated が true のときは、返った契約書を引き継いだあとに、もう一度\n  `list_documents` を同じ条件で呼び、残りの契約書を同じように引き継ぐ。\n  引き継いだ契約書は担当者が引き継ぎ先に替わるので、一覧に出なくなる。\n  failed に入った契約書は担当者が替わらず一覧に残るので、呼び直したあとの対象から外す。\n- 実行前に、対象の契約書の一覧（契約書名）と引き継ぎ元・引き継ぎ先をユーザーに見せ、\n  明示的な OK をもらってから呼ぶ。\n- 1 回に渡せるのは 20件まで。超える場合は 20件以下に分けて呼ぶ。\n  超えて渡すと 1 件も処理せず error=too_many_documents を返す。\n- UUID形式でない契約書IDが 1 件でも混ざっていると、1 件も処理せず error=invalid_argument を返す。\n- 契約書を 1 件ずつ順に引き継ぎ、1 件失敗しても残りを続ける。成功した契約書IDを succeeded、\n  失敗した契約書を failed（id / status / title）で返す。failed の契約書はユーザーに伝える。\n- 同じ契約書IDは 1 回にまとめる。空のリストを渡すと何もせず空の succeeded / failed を返す。\n- 引き継ぎ元と引き継ぎ先に同じアカウントを指定すると、各契約書が status 400 で failed に入る。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は各契約書が 403（`required_authority_not_granted`）で failed に入り、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行アカウントがアクセスできない契約書は 403 で failed に入る。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_ids": {
+            "description": "引き継ぐ契約書IDのリスト（UUID形式の文字列、20件まで）。担当者が引き継ぎ元のアカウントである契約書だけを指定する。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "transfer_from_account_id": {
+            "description": "引き継ぎ元（今の担当者）のアカウントID（UUID形式の文字列）。",
+            "type": "string"
+          },
+          "transfer_to_account_id": {
+            "description": "引き継ぎ先のアカウントID（UUID形式の文字列）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_ids",
+          "transfer_from_account_id",
+          "transfer_to_account_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "succeeded": {
+            "type": "array",
+            "description": "引き継ぎに成功した契約書IDの一覧",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "description": "引き継ぎに失敗した契約書の一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "契約書ID"
+                },
+                "status": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "API の HTTP ステータス（通信エラー時は null）"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "API のエラー title（通信エラー時は network_error）"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（invalid_argument のときのみ）"
+          },
+          "max": {
+            "type": "integer",
+            "description": "1 回に渡せる契約書の上限（too_many_documents のときのみ）"
+          },
+          "given": {
+            "type": "integer",
+            "description": "渡された契約書の件数（too_many_documents のときのみ）"
           }
         }
       },
