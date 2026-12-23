@@ -554,6 +554,134 @@
       }
     },
     {
+      "name": "create_other_task",
+      "description": "契約書に紐づく「その他のタスク」を発行する。依頼者は実行アカウントになる。\n\nUsage:\n    1. 担当者・共有者は list_account / list_team で決める。候補が複数あればユーザーに選んでもらう。推測で決めない。\n    2. 発行すると担当者・共有者に通知が届く。実行前に契約書名・タスク名・担当者・期限をユーザーに提示し、\n       明示的な承認を得てから実行する。\n    3. 成功時に返る url は、タスクを画面で開くリンクとしてユーザーに伝える。\n    4. `network_error` のときはタスクが作成済みの可能性がある。再実行する前に list_task\n       （task_type=OTHER、issuer_account_ids=自分のアカウントID、name=タスク名）で作成済みか確かめる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > その他のタスク > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行アカウントが契約書を閲覧できない場合は 403（`document_not_accessible`）になる。\n\n## 主なエラー\n- 400 `document_not_found`: 契約書が存在しない。\n- 404 `resource_not_found`: 契約書が存在しない、一斉締結中、または削除済み。\n- 400 `invalid_past_date_of_due_date`: 期限が過去日。今日以降の日付を指定し直す。\n- 400 `access_denied_document_by_task_assignee_account` / `access_denied_document_by_task_assignee_team` /\n  `access_denied_document_by_task_sharer_account` / `access_denied_document_by_task_sharer_team` /\n  `access_denied_document_by_task_issuer_account`:\n  契約書の保存先を参照できない担当者・共有者・依頼者が含まれている。\n  担当者（共有者）を選び直すか、契約書の閲覧権限の見直しを管理者に依頼するようユーザーに伝える。\n- 400 `task_assignee_account_not_exist` など: 指定したアカウント・チームが存在しない。list_account / list_team で選び直す。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_id": {
+            "description": "タスクを紐づける契約書のID（UUID）",
+            "type": "string"
+          },
+          "name": {
+            "description": "タスク名（75文字以内）。",
+            "maxLength": 75,
+            "minLength": 1,
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "タスクの内容（2000文字以内）。"
+          },
+          "assignee_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当アカウントIDリスト（カンマ区切りUUID文字列）。担当アカウント・担当チームの少なくとも一方は必須。"
+          },
+          "assignee_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当チームIDリスト（カンマ区切りUUID文字列）。担当アカウント・担当チームの少なくとも一方は必須。"
+          },
+          "shared_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有アカウントIDリスト（カンマ区切りUUID文字列）。"
+          },
+          "shared_team_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "共有チームIDリスト（カンマ区切りUUID文字列）。"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "期限（YYYY-MM-DD 形式）。過去の日付は指定できない。"
+          },
+          "edit_limit": {
+            "default": false,
+            "description": "依頼者と担当者以外の編集を制限するか。",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "document_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "作成したタスクのID"
+          },
+          "url": {
+            "type": "string",
+            "description": "作成したタスクを CLM 画面で開くURL（成功時のみ）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
       "name": "list_task_comment",
       "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
       "inputSchema": {
