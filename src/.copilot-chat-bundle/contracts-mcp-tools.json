@@ -554,6 +554,67 @@
       }
     },
     {
+      "name": "change_task_assignees",
+      "description": "指定されたタスクの担当者を変更する（1 件ずつ）。\n\n担当者は指定した担当アカウント・担当チームでまるごと置き換わる。残す担当者・担当チームも\n含めて渡す。例: 担当が A さんと C さんのタスクで A さんだけ B さんに替える場合は\nassignee_account_ids=[B, C] を指定する。担当チームを持つタスクでは、残す担当チームも\nassignee_team_ids に指定する（省略すると担当チームが外れる）。\n担当から外れたアカウントはタスクの共有者に残る。\n担当アカウントIDと担当チームIDをどちらも空にすると 400（`task_assignee_required`）になる。\n\n対象は未完了のタスク（`list_task` の status=\"PROCESSING\"）だけにする。API は完了済みのタスクを止めない。\n今の担当者は `list_task` の assignee（type=ACCOUNT / TEAM の taskAssigneeId）で確かめる。\n\n締結タスクは担当者を変更できず、400（`signing_task_cannot_be_reassigned`）になる。\n「担当者または依頼者のみ編集を許可する」にチェックが入っているタスクは、そのタスクの依頼者・担当者\n（担当チームのメンバーを含む）以外のアカウントで実行すると 400（`can_not_task_edit`）になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行者か新しい担当者が保存先にアクセスできない場合は 403（`folder_is_not_accessible`）になる。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "担当者を変更するタスクのID（UUID）",
+            "type": "string"
+          },
+          "assignee_account_ids": {
+            "description": "変更後の担当アカウントIDのリスト（UUID）。残す担当者も含めた全体を指定する。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "assignee_team_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "変更後の担当チームIDのリスト（UUID）。残す担当チームも含めた全体を指定する。省略時は空リストとして送る（担当チームなしになる）。"
+          }
+        },
+        "required": [
+          "id",
+          "assignee_account_ids"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
       "name": "list_task_comment",
       "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
       "inputSchema": {
