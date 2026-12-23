@@ -1873,6 +1873,95 @@
       }
     },
     {
+      "name": "move_documents",
+      "description": "複数の契約書を、指定したフォルダまたはストレージへまとめて移動する。\n\n契約書だけを移動する。フォルダ自体は移動できない。\n\n## 使い方\n- 移動先のフォルダIDは `list_folder` で調べる。general へ移すときは destination_id に \"general\" を指定する。\n- ストレージへ移すときは、ストレージIDをユーザーに確認する（ストレージIDを調べるツールは無いため、推測しない）。\n- 移動すると、移動先のフォルダ・ストレージのアクセス権限に従って、契約書を見られる人が変わることがある。\n  実行前に、対象の契約書の一覧（契約書名）と移動先をユーザーに見せ、明示的な OK をもらってから呼ぶ。\n- 1 回に渡せるのは 50件まで。超える場合は 50件以下に分けて呼ぶ。\n  超えて渡すと 1 件も処理せず error=too_many_documents を返す。\n- UUID形式でない契約書IDが 1 件でも混ざっている場合や、destination_id が UUID形式でも \"general\" でもない場合は、\n  1 件も処理せず error=invalid_argument を返す。\n- 契約書を 1 件ずつ順に移動し、1 件失敗しても残りを続ける。成功した契約書IDを succeeded、\n  失敗した契約書を failed（id / status / title）で返す。failed の契約書はユーザーに伝える。\n- destination_id に移動先のIDを返す。移動先を画面で開くときに使う。\n- 同じ契約書IDは 1 回にまとめる。空のリストを渡すと何もせず空の succeeded / failed を返す。\n- 指定した移動先が存在しない場合は、各契約書が 400（`access_permission_setting_not_found`）で failed に入る。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「フォルダ・契約書移動 > 更新」が許可されている必要がある。\n  許可されていない場合は各契約書が 403（`required_authority_not_granted`）で failed に入り、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n- 移動元のフォルダ・ストレージにアクセスできない契約書や、閲覧制限で見られない契約書は 403（`document_not_accessible`）で failed に入る。\n- 移動先にアクセスできない場合は、各契約書が 403（`folder_is_not_accessible`）で failed に入る。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_ids": {
+            "description": "移動する契約書IDのリスト（UUID形式の文字列、50件まで）。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "destination_id": {
+            "description": "移動先のフォルダIDまたはストレージID（UUID形式の文字列）。どのフォルダ・ストレージにも入れない場所（general）へ移すときは \"general\" を指定する。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_ids",
+          "destination_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "succeeded": {
+            "type": "array",
+            "description": "移動に成功した契約書IDの一覧",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "description": "移動に失敗した契約書の一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "契約書ID"
+                },
+                "status": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "API の HTTP ステータス（通信エラー時は null）"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "API のエラー title（通信エラー時は network_error）"
+                }
+              }
+            }
+          },
+          "destination_id": {
+            "type": "string",
+            "description": "移動先のフォルダIDまたはストレージID。general へ移したときは general"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（invalid_argument のときのみ）"
+          },
+          "max": {
+            "type": "integer",
+            "description": "1 回に渡せる契約書の上限（too_many_documents のときのみ）"
+          },
+          "given": {
+            "type": "integer",
+            "description": "渡された契約書の件数（too_many_documents のときのみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
       "name": "download_document",
       "description": "指定された契約書IDのドキュメントファイルをダウンロードする。\n\n`version_no` を指定するとその版のファイルを取得する。省略した場合は最新版\n（Word形式で校閲中の場合は `finalized_review_download` に従い校閲を確定したファイル）\nを取得する。版番号は `list_document_version` で取得する。\n\n実際に取得された版の版番号を `version_no` として返すため、指定した版と一致するかを\n検証できる。\n\n校閲の確定は最新版のみを対象とする。最新版以外の版を指定した場合、\n`finalized_review_download` を指定しても校閲の確定は行われない。\n\nアクセス権限がない場合は 403、契約書または指定した版が存在しない場合は 404 が\nAPI から返る。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約書のダウンロード、CSV出力を許可」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {

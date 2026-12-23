@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.12] - 2026/12/23
+### Added
+- Copilot Chat用の宣言型エージェント（`copilot-chat`）から、ContractS CLM MCPの契約書を別のフォルダへ移動するツール`move_documents`を使えるようにした（[v3/holmes-specific#7847](https://gitlab.contracts.co.jp/v3/holmes-specific/-/work_items/7847)）。
+  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: contracts-mcpの`main`ブランチ（`e3e160b`）の`tools/list`の結果から、`move_documents`の定義を追加した。既存ツールの定義は変えていない。
+  - `src/.copilot-chat-bundle/contracts-mcp-plugin.json`: `functions`と`run_for_functions`に`move_documents`を追加した。`functions[].description`が上限1024文字を超えるため、1024文字以内の文末で切り詰めた（完全な説明は静的ツール定義の側に残る）。
+### Notes
+- `move_documents`は、この時点ではcontracts-mcpの`production`ブランチに未反映。contracts-mcpの本番リリースに合わせてマージする。
+- 配布済みのCopilot Chat用エージェントで新しいツールを使うには、管理者に新しい`copilot-chat-plugin-bundle.zip`を展開し直してもらう必要がある。
+
 ## [1.1.9] - 2026/12/14
 ### Added
 - Copilot Chat用の宣言型エージェント（`copilot-chat`）から、2026/12/07と2026/12/14に本番リリースされたContractS CLM MCPのツール5件を使えるようにした。承認依頼の申請（`list_approval_flow`・`create_approval_request`）と、Myテンプレートからの契約書作成（`list_my_template`・`list_my_template_form_field`・`create_document_from_my_template`）。`copilot-chat`は使えるツールを`contracts-mcp-plugin.json`の`functions`／`run_for_functions`に固定で列挙しているため、これまでCopilot Chatからはこれらのツールを呼び出せなかった（Cowork用は`tools/list`でサーバーから取得するため影響なし）。
