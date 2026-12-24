@@ -44,6 +44,7 @@ ContractS CLMと連動して自社基準と法令に基づく契約書レビュ�
 │   ├── .chatgpt-bundle/             # chatgptビルド専用（中身をパッケージルートへ展開）
 │   │   ├── .codex-plugin/
 │   │   │   └── plugin.json          # Codex互換プラグインマニフェスト
+│   │   ├── .app.json                # MCPサーバーとChatGPTに登録済みの接続の対応付け
 │   │   └── assets/
 │   │       └── logo.png             # アイコン（logo / composerIcon）
 │   ├── .copilot-cowork-bundle/      # copilot-coworkビルド専用（Cowork用プラグイン。中身をパッケージルートへ展開）
@@ -142,6 +143,7 @@ ContractS CLM MCPのツールを追加・変更した場合は、`contracts-mcp-
 dist/chatgpt/
 ├── .codex-plugin/
 │   └── plugin.json
+├── .app.json
 ├── .mcp.json
 ├── assets/
 │   └── logo.png
@@ -149,6 +151,15 @@ dist/chatgpt/
     ├── review-contract/
     └── draft-contract/
 ```
+`.app.json` は、`.mcp.json` の各MCPサーバーを、ChatGPTに登録済みの接続（`plugin_asdk_app...` ID）へ対応付けます。キーは `.mcp.json` のサーバー名（`e-gov` / `contracts-clm`）と揃えます。この対応付けがないと、ウェブ版のChatGPTはMCPサーバーを実行できず、ワークスペースに公開してもプラグインがデスクトップアプリ専用になります。IDは次の手順で取得し、`src/.chatgpt-bundle/.app.json` のプレースホルダを置き換えます（[OpenAI: プラグインのパッケージ化](https://developers.openai.com/ja-JP/plugins/build/plugins)）。
+
+1. [ChatGPTのプラグイン](https://chatgpt.com/plugins)を開き、プラスボタンから **Add custom MCP server** を選択する
+2. MCPサーバーのURL（`.mcp.json` の `url`）と接続情報を入力し、警告を確認して **Create as a plugin** を選択する
+3. 作成された接続のURLから、`plugin_asdk_app` で始まるIDをコピーする
+4. E-gov / Contracts-clmの2台分を繰り返す
+
+`.app.json` を含むZIPは、ChatGPTとCodexの公開プラグインディレクトリには提出できません。このバンドルはワークスペース内での配布（**Personal** から **Publish**）に使います。
+
 ルート直下へ展開するため、`.copilot-cowork-bundle/` / `.copilot-chat-bundle/` / `.copilot-shared-bundle/` / `.chatgpt-bundle/` 内のファイル名が `src/` 直下のファイル名と衝突する場合はビルドが失敗します。
 
 ### バージョン管理

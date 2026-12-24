@@ -1,0 +1,10 @@
+{
+  "apps": {
+    "e-gov": {
+      "id": "{E-govのplugin_asdk_app ID}"
+    },
+    "contracts-clm": {
+      "id": "{Contracts-clmのplugin_asdk_app ID}"
+    }
+  }
+}

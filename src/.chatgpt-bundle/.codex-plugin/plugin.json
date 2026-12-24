@@ -10,6 +10,7 @@
   "keywords": ["contract", "legal", "clm", "contract-review", "drafting"],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
+  "apps": "./.app.json",
   "interface": {
     "displayName": "ContractS CLM",
     "shortDescription": "Contract review and drafting",

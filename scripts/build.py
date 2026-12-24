@@ -16,7 +16,7 @@ Markdown は Jinja2 テンプレートとして `platform` 変数を渡してレ
   - src/.copilot-chat-bundle/ -> copilot-chat ビルドのパッケージルート直下
   - src/.copilot-shared-bundle/ -> copilot-cowork / copilot-chat 両ビルドのパッケージルート直下
   - src/.chatgpt-bundle/ -> chatgpt ビルドのパッケージルート直下
-                            （.codex-plugin/plugin.json と assets/ を含む）
+                            （.codex-plugin/plugin.json、.app.json、assets/ を含む）
 
 マニフェストの version は CHANGELOG.md の最新エントリを唯一の情報源として
 ビルド時に埋め込む（VERSION_STAMPED_FILES）。src 側の値は参照しない。
@@ -124,8 +124,10 @@ REQUIRED_FILES = {
         "contracts-mcp-plugin.json",
         "contracts-mcp-tools.json",
     ),
-    # Codex 形式のマニフェストは interface.logo / composerIcon を必須とする
-    "chatgpt": (".codex-plugin/plugin.json", ".mcp.json", "assets/logo.png"),
+    # Codex 形式のマニフェストは interface.logo / composerIcon を必須とする。
+    # .app.json は MCP サーバーを ChatGPT に登録済みの接続へ対応付ける。これがないと
+    # ウェブ版の ChatGPT では MCP を実行できず、デスクトップアプリ専用として扱われる
+    "chatgpt": (".codex-plugin/plugin.json", ".mcp.json", ".app.json", "assets/logo.png"),
 }
 
 
