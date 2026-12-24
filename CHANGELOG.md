@@ -3,16 +3,12 @@
 ## [1.1.10] - 2026/12/24
 ### Added
 - Copilot Chat用の宣言型エージェント（`copilot-chat`）から、ContractS CLM MCPに追加されたツール2件を使えるようにした。タスクの担当者変更（`change_task_assignees`）と、契約書の引き継ぎ（`transfer_documents`、v3/holmes-specific#7808）。
-  - `src/.copilot-chat-bundle/contracts-mcp-tools.json`: contracts-mcpの`production`ブランチ（`e036209`）のツール定義48件に更新。
-  - `src/.copilot-chat-bundle/contracts-mcp-plugin.json`: `functions`と`run_for_functions`に2件を追加し、計48件とした。`transfer_documents`の`description`は上限1024文字を超えるため、1024文字以内の文末で切り詰めた（完全な説明は静的ツール定義の側に残る）。
-- 既存ツール19件の`description`と`outputSchema`を`production`ブランチに合わせて更新（#7807）。タスク・契約書・コメントなどを返すツールが画面で開くURL（`url`）を返すようになり、外部公開コメントにもスレッドID（コメントID）が付く。`list_documents`に担当者で絞り込む引数`assignee_account_ids`が加わった。
+- Copilot Chat用の既存ツール19件の`description`と`outputSchema`を更新。タスク・契約書・コメントなどを返すツールが画面で開くURL（`url`）を返すようになり、外部公開コメントにもスレッドID（コメントID）が付く。`list_documents`に担当者で絞り込む引数`assignee_account_ids`が加わった。
 ### Changed
-- ChatGPT用バンドル（`chatgpt`）をスキルのみのプラグインに変更し、`.mcp.json` を同梱しないようにした。MCPサーバーを同梱したバンドルをワークスペースに公開すると、デスクトップアプリ専用になりウェブ版のChatGPTで使えなかったため。ウェブ版でMCPサーバーを使うには、ChatGPTに登録済みの接続ID（`plugin_asdk_app...`）と `.app.json` で対応付ける必要がある。ただし接続IDはワークスペースごとに発行されるため、複数のワークスペースに配布するパッケージには書けない。
-  - `scripts/build.py`: `PLATFORM_EXCLUDED_FILES` で `chatgpt` から `.mcp.json` を除外し、chatgpt向け必須ファイルから `.mcp.json` を外した。
-  - `src/.chatgpt-bundle/.codex-plugin/plugin.json`: `mcpServers` を削除。
+- ChatGPT用バンドル（`chatgpt`）をスキルのみのプラグインに変更し、`.mcp.json` を同梱しないようにした。MCPサーバーを同梱したバンドルをワークスペースに公開すると、デスクトップアプリ専用になりウェブ版のChatGPTで使えなかったため。
 ### Notes
-- 配布先の各ワークスペースで、Contracts-clm（`https://mcp.contracts-cloud.com/mcp`、OAuth）とE-gov（`https://e-gov.contracts-cloud.com/mcp`、認証なし）をカスタムMCPとして登録してもらう必要がある。手順はREADMEの「ChatGPTでのMCPサーバーの登録」を参照。
-- プラグインの詳細画面には、MCPサーバーが表示されなくなる。
+- 配布先の各ワークスペースで、ContractS CLM（`https://mcp.contracts-cloud.com/mcp`、OAuth）とe-Gov法令検索（`https://e-gov.contracts-cloud.com/mcp`、認証なし）をカスタムMCPとして登録してもらう必要がある。手順はREADMEの「ChatGPTでのMCPサーバーの登録」を参照。
+- ChatGPTプラグインの詳細画面には、MCPサーバーが表示されなくなる。
 
 ## [1.1.9] - 2026/12/14
 ### Added

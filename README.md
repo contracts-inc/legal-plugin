@@ -191,10 +191,10 @@ python scripts/build.py --print-version
 1. [ChatGPTのプラグイン](https://chatgpt.com/plugins)を開き、プラスボタンから **Add custom MCP server** を選択する
 2. 次の2台を登録する
 
-| 名前 | URL | 認証 |
-| --- | --- | --- |
-| Contracts-clm | `https://mcp.contracts-cloud.com/mcp` | OAuth（動的クライアント登録に対応） |
-| E-gov | `https://e-gov.contracts-cloud.com/mcp` | なし |
+| 名前            | URL | 認証             |
+|---------------| --- |----------------|
+| ContractS CLM | `https://mcp.contracts-cloud.com/mcp` | OAuth（CIMDに対応） |
+| e-Gov法令検索 | `https://e-gov.contracts-cloud.com/mcp` | なし             |
 
 3. 登録した接続を、スキルを使うロールに公開する
 
