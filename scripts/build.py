@@ -101,6 +101,11 @@ PLATFORM_EXCLUDED_FILES = {
     "copilot-cowork": {".mcp.json"},
     # copilot-chat は contracts-mcp-plugin.json（宣言型エージェントのアクション）で宣言する
     "copilot-chat": {".mcp.json"},
+    # chatgpt はスキルのみのプラグインとして配布する。MCP サーバーを同梱すると、
+    # ワークスペースごとに発行される接続 ID（.app.json）と対応付けない限り
+    # ウェブ版の ChatGPT では実行できず、デスクトップアプリ専用になる。
+    # MCP サーバーは各ワークスペースの管理者がカスタム MCP として登録する
+    "chatgpt": {".mcp.json"},
 }
 
 # Markdown テンプレートに渡す `platform` の値。copilot-cowork と copilot-chat は
@@ -125,7 +130,7 @@ REQUIRED_FILES = {
         "contracts-mcp-tools.json",
     ),
     # Codex 形式のマニフェストは interface.logo / composerIcon を必須とする
-    "chatgpt": (".codex-plugin/plugin.json", ".mcp.json", "assets/logo.png"),
+    "chatgpt": (".codex-plugin/plugin.json", "assets/logo.png"),
 }
 
 

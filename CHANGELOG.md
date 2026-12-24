@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.10] - 2026/12/24
+### Changed
+- ChatGPT用バンドル（`chatgpt`）をスキルのみのプラグインに変更し、`.mcp.json` を同梱しないようにした。MCPサーバーを同梱したバンドルをワークスペースに公開すると、デスクトップアプリ専用になりウェブ版のChatGPTで使えなかったため。ウェブ版でMCPサーバーを使うには、ChatGPTに登録済みの接続ID（`plugin_asdk_app...`）と `.app.json` で対応付ける必要がある。ただし接続IDはワークスペースごとに発行されるため、複数のワークスペースに配布するパッケージには書けない。
+  - `scripts/build.py`: `PLATFORM_EXCLUDED_FILES` で `chatgpt` から `.mcp.json` を除外し、chatgpt向け必須ファイルから `.mcp.json` を外した。
+  - `src/.chatgpt-bundle/.codex-plugin/plugin.json`: `mcpServers` を削除。
+### Notes
+- 配布先の各ワークスペースで、Contracts-clm（`https://mcp.contracts-cloud.com/mcp`、OAuth）とE-gov（`https://e-gov.contracts-cloud.com/mcp`、認証なし）をカスタムMCPとして登録してもらう必要がある。手順はREADMEの「ChatGPTでのMCPサーバーの登録」を参照。
+- プラグインの詳細画面には、MCPサーバーが表示されなくなる。
+
 ## [1.1.9] - 2026/12/14
 ### Added
 - Copilot Chat用の宣言型エージェント（`copilot-chat`）から、2026/12/07と2026/12/14に本番リリースされたContractS CLM MCPのツール5件を使えるようにした。承認依頼の申請（`list_approval_flow`・`create_approval_request`）と、Myテンプレートからの契約書作成（`list_my_template`・`list_my_template_form_field`・`create_document_from_my_template`）。`copilot-chat`は使えるツールを`contracts-mcp-plugin.json`の`functions`／`run_for_functions`に固定で列挙しているため、これまでCopilot Chatからはこれらのツールを呼び出せなかった（Cowork用は`tools/list`でサーバーから取得するため影響なし）。

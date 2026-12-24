@@ -142,7 +142,6 @@ ContractS CLM MCPのツールを追加・変更した場合は、`contracts-mcp-
 dist/chatgpt/
 ├── .codex-plugin/
 │   └── plugin.json
-├── .mcp.json
 ├── assets/
 │   └── logo.png
 └── skills/
@@ -180,7 +179,26 @@ python scripts/build.py --print-version
 | --- | --- | --- |
 | `src/.mcp.json` | `copilot-cowork` | `manifest.json` の `agentConnectors` でMCPサーバーを宣言するため二重定義になる |
 | `src/.mcp.json` | `copilot-chat` | `contracts-mcp-plugin.json` でMCPサーバーを宣言するため二重定義になる |
+| `src/.mcp.json` | `chatgpt` | スキルのみのプラグインとして配布するため（下記「ChatGPTでのMCPサーバーの登録」） |
 
+
+#### ChatGPTでのMCPサーバーの登録
+
+`chatgpt` のバンドルはスキルのみで、MCPサーバーを含みません。MCPサーバーを同梱すると、ChatGPTに登録済みの接続ID（`plugin_asdk_app...`、`.app.json` で指定）と対応付けない限りウェブ版のChatGPTでは実行できず、プラグインがデスクトップアプリ専用になります。接続IDはワークスペースごとに発行されるため、複数のワークスペースに配布するパッケージには書けません。
+
+そのため、MCPサーバーは配布先の各ワークスペースで登録してもらいます。
+
+1. [ChatGPTのプラグイン](https://chatgpt.com/plugins)を開き、プラスボタンから **Add custom MCP server** を選択する
+2. 次の2台を登録する
+
+| 名前 | URL | 認証 |
+| --- | --- | --- |
+| Contracts-clm | `https://mcp.contracts-cloud.com/mcp` | OAuth（動的クライアント登録に対応） |
+| E-gov | `https://e-gov.contracts-cloud.com/mcp` | なし |
+
+3. 登録した接続を、スキルを使うロールに公開する
+
+E-govは任意です。review-contractは、e-Gov法令検索のコネクタが使える場合だけ法令を参照します。
 
 `copilot-cowork` 向けにMCPサーバーを追加する場合は、`src/.mcp.json` ではなく `src/.copilot-cowork-bundle/manifest.json` の `agentConnectors` に定義してください。`agentConnectors` に静的ツール定義（`mcpToolDescription`）は付けないでください。付けるとCoworkにプラグインが表示されなくなります。`copilot-chat` 向けには `src/.copilot-chat-bundle/` にMCPアクション定義を追加し、`declarativeAgent.json` の `actions` から参照してください。
 

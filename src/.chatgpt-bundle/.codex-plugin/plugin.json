@@ -9,7 +9,6 @@
   "homepage": "https://www.contracts.co.jp",
   "keywords": ["contract", "legal", "clm", "contract-review", "drafting"],
   "skills": "./skills/",
-  "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "ContractS CLM",
     "shortDescription": "Contract review and drafting",
