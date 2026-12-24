@@ -118,7 +118,7 @@
     },
     {
       "name": "list_task",
-      "description": "タスクの一覧を取得する。\nUsage:\n    自身に割り当てられたレビュータスクを取得する場合は、以下3回の呼び出しを組み合わせて結果をマージする:\n      1. assigned_to_me=True, task_type=\"LEGAL_CHECK\", status=\"PROCESSING\"\n      2. assigned_to_me=True, task_type=\"OTHER\", name=\"レビュー\", status=\"PROCESSING\"\n      3. assigned_to_me=True, task_type=\"OTHER\", name=\"チェック\", status=\"PROCESSING\"",
+      "description": "タスクの一覧を取得する。\nUsage:\n    自身に割り当てられたレビュータスクを取得する場合は、以下3回の呼び出しを組み合わせて結果をマージする:\n      1. assigned_to_me=True, task_type=\"LEGAL_CHECK\", status=\"PROCESSING\"\n      2. assigned_to_me=True, task_type=\"OTHER\", name=\"レビュー\", status=\"PROCESSING\"\n      3. assigned_to_me=True, task_type=\"OTHER\", name=\"チェック\", status=\"PROCESSING\"\n\n各タスクの `url` は、そのタスクを画面で開くリンクとしてユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -483,6 +483,10 @@
                   "type": "string",
                   "format": "date-time",
                   "description": "タスクの更新日時"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "このタスクを CLM 画面で開くURL"
                 }
               }
             }
@@ -504,7 +508,7 @@
     },
     {
       "name": "complete_task",
-      "description": "指定されたタスクを完了する。\n\n完了時フォームを持つタスクの場合は form_item_values で必須項目の入力値を指定する。\n入力値はタスクが保持するフォーム定義に対して検証され、未入力や型不一致があると\nAPI 側で 400 エラーとなる。フォームを持たないタスクでは form_item_values を省略する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "指定されたタスクを完了する。\n\n完了時フォームを持つタスクの場合は form_item_values で必須項目の入力値を指定する。\n入力値はタスクが保持するフォーム定義に対して検証され、未入力や型不一致があると\nAPI 側で 400 エラーとなる。フォームを持たないタスクでは form_item_values を省略する。\n成功時に返る `url` は、完了したタスクを画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -538,6 +542,71 @@
             "type": "string",
             "description": "処理結果（成功時は 'success'）"
           },
+          "url": {
+            "type": "string",
+            "description": "完了したタスクを CLM 画面で開くURL（成功時のみ）"
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "change_task_assignees",
+      "description": "指定されたタスクの担当者を変更する（1 件ずつ）。\n\n担当者は指定した担当アカウント・担当チームでまるごと置き換わる。残す担当者・担当チームも\n含めて渡す。例: 担当が A さんと C さんのタスクで A さんだけ B さんに替える場合は\nassignee_account_ids=[B, C] を指定する。担当チームを持つタスクでは、残す担当チームも\nassignee_team_ids に指定する（省略すると担当チームが外れる）。\n担当から外れたアカウントはタスクの共有者に残る。\n担当アカウントIDと担当チームIDをどちらも空にすると 400（`task_assignee_required`）になる。\n\n対象は未完了のタスク（`list_task` の status=\"PROCESSING\"）だけにする。API は完了済みのタスクを止めない。\n今の担当者は `list_task` の assignee（type=ACCOUNT / TEAM の taskAssigneeId）で確かめる。\n\n締結タスクは担当者を変更できず、400（`signing_task_cannot_be_reassigned`）になる。\n「担当者または依頼者のみ編集を許可する」にチェックが入っているタスクは、そのタスクの依頼者・担当者\n（担当チームのメンバーを含む）以外のアカウントで実行すると 400（`can_not_task_edit`）になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 更新」または「タスク管理 > その他のタスク > 更新」が許可されている必要がある。\n  どちらも許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行者か新しい担当者が保存先にアクセスできない場合は 403（`folder_is_not_accessible`）になる。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "description": "担当者を変更するタスクのID（UUID）",
+            "type": "string"
+          },
+          "assignee_account_ids": {
+            "description": "変更後の担当アカウントIDのリスト（UUID）。残す担当者も含めた全体を指定する。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "assignee_team_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "変更後の担当チームIDのリスト（UUID）。残す担当チームも含めた全体を指定する。省略時は空リストとして送る（担当チームなしになる）。"
+          }
+        },
+        "required": [
+          "id",
+          "assignee_account_ids"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "処理結果（成功時は 'success'）"
+          },
           "error": {
             "type": "string",
             "description": "エラー種別（エラー時のみ）"
@@ -555,7 +624,7 @@
     },
     {
       "name": "list_task_comment",
-      "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
+      "description": "【非推奨】タスクに紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"TASK\" と resource_id にタスクIDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n各コメントの `url` は、そのコメントを画面で開くリンクとしてユーザーに伝える。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -815,6 +884,10 @@
                 "publicationLimited": {
                   "type": "boolean",
                   "description": "限定公開コメントか"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "このコメントをタスクの CLM 画面で開くURL"
                 }
               }
             }
@@ -840,7 +913,7 @@
     },
     {
       "name": "post_task_comment",
-      "description": "タスクにコメントを投稿する。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    公開コメント（publication_limited=False）はタスクへの返信（replyTo）に対応しないため、新規コメントとして投稿される。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n\n## 限定公開コメント\n- publication_limited=True を指定すると、限定公開メンバーだけが閲覧できるコメントとして投稿する。\n  指定しなければ（False）公開コメントになる。\n- 限定公開コメントはタスクの限定公開スレッドにまとめられ、既存の限定公開コメントがあればその返信として保存される\n  （list_comment では起点コメントへの replyTo が付く）。\n- 実行アカウントが限定公開メンバーでない場合は 400 になり、再試行しても成功しない。限定公開メンバーへの追加を管理者に依頼するようユーザーに伝える。\n- メンション先が限定公開メンバーでない場合も 400 になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "タスクにコメントを投稿する。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    公開コメント（publication_limited=False）はタスクへの返信（replyTo）に対応しないため、新規コメントとして投稿される。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n    成功時に返る url は、投稿したコメントをタスクの画面で開くリンクとしてユーザーに伝える。\n\n## 限定公開コメント\n- publication_limited=True を指定すると、限定公開メンバーだけが閲覧できるコメントとして投稿する。\n  指定しなければ（False）公開コメントになる。\n- 限定公開コメントはタスクの限定公開スレッドにまとめられ、既存の限定公開コメントがあればその返信として保存される\n  （list_comment では起点コメントへの replyTo が付く）。\n- 実行アカウントが限定公開メンバーでない場合は 400 になり、再試行しても成功しない。限定公開メンバーへの追加を管理者に依頼するようユーザーに伝える。\n- メンション先が限定公開メンバーでない場合も 400 になる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -924,6 +997,10 @@
             "format": "uuid",
             "description": "作成されたコメントのID"
           },
+          "url": {
+            "type": "string",
+            "description": "投稿したコメントをタスクの CLM 画面で開くURL（成功時のみ）"
+          },
           "error": {
             "type": "string",
             "description": "エラー種別（エラー時のみ）"
@@ -945,7 +1022,7 @@
     },
     {
       "name": "post_document_comment",
-      "description": "契約書（契約書詳細の右サイドバーのコメントタブ）にコメントを投稿する。\n\nタスクに紐づくコメントの投稿は対象外（タスクコメントは post_task_comment を使う）。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    reply_to を指定すると既存コメントへの返信、未指定なら新規コメントとして投稿する。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "契約書（契約書詳細の右サイドバーのコメントタブ）にコメントを投稿する。\n\nタスクに紐づくコメントの投稿は対象外（タスクコメントは post_task_comment を使う）。\n\nUsage:\n    comment（本文）と upload_ids（添付）の少なくとも一方を指定すること。\n    comment は平文で渡す（改行可）。メンションは本文ではなく mention_* の ID で指定する。\n    reply_to を指定すると既存コメントへの返信、未指定なら新規コメントとして投稿する。\n    ファイルを添付する場合は、get_upload_url で返された curl_command を実行してアップロードし、\n    返された upload_id を upload_ids に指定する（複数可）。\n    アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n    upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n    network_error で note が返った場合は投稿できたか不明なため、note の案内に従って投稿済みか確認すること。\n    成功時に返る url は、投稿したコメントを画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「コメント管理 > コメント > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1029,6 +1106,10 @@
             "type": "string",
             "description": "作成されたコメントのID（契約書コメントは非UUIDの場合がある）"
           },
+          "url": {
+            "type": "string",
+            "description": "投稿したコメントを契約書詳細のコメントタブで開くURL（成功時のみ）"
+          },
           "error": {
             "type": "string",
             "description": "エラー種別（エラー時のみ）"
@@ -1050,7 +1131,7 @@
     },
     {
       "name": "list_document_comment",
-      "description": "【非推奨】契約書（契約書詳細の右サイドバーのコメントタブ）に紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"DOCUMENT\" と resource_id に契約書IDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nタスクに紐づくコメントは対象外。\n各コメントには版情報（commentedDocumentVersion / latestDocumentVersion）が含まれ、\n「第◯版 最新」相当の表示を再現できる。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
+      "description": "【非推奨】契約書（契約書詳細の右サイドバーのコメントタブ）に紐づくコメントの一覧を取得する。\n\nこのツールは list_comment に統合された。今後は list_comment を使うこと\n（resource_type=\"DOCUMENT\" と resource_id に契約書IDを指定すれば同じ結果が得られる）。\nlist_comment は対象リソースの指定が任意なので、タスクと契約書を横断した取得もできる。\n\nタスクに紐づくコメントは対象外。\n各コメントには版情報（commentedDocumentVersion / latestDocumentVersion）が含まれ、\n「第◯版 最新」相当の表示を再現できる。\n各コメントの `url` は、そのコメントを画面で開くリンクとしてユーザーに伝える。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを探す場合は\n    mentioned_to_me=True を指定する。ただし横断で探すなら list_comment を使うこと。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1316,6 +1397,10 @@
                     "null"
                   ],
                   "description": "契約書の最新版番号。commentedDocumentVersion と一致すれば「第◯版 最新」相当"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "このコメントを契約書の CLM 画面で開くURL"
                 }
               }
             }
@@ -1341,7 +1426,7 @@
     },
     {
       "name": "list_comment",
-      "description": "コメントの一覧を取得する。対象リソースを指定しなければタスクと契約書を横断して取得する。\n\n対象リソースの指定は任意で、絞り込みの範囲は次のように変わる。\n\n- 何も指定しない: 実行者が閲覧できるコメントを種別を問わず取得する\n- resource_type のみ: その種別のコメントに絞る\n- resource_type と resource_id: そのリソースのコメントに絞る\n\n閲覧権限のないコメントはエラーにならず応答から除かれるため、指定したリソースに\nアクセスできない場合や存在しない場合は空リストが返る。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを横断で探す場合は、\n    対象リソースを指定せず mentioned_to_me=True を指定する。未読対応や\n    「自分に関係するコメント」の洗い出しにはこの呼び方を使う。\n\n    特定のタスクや契約書のコメントだけが必要な場合は resource_type と resource_id を\n    指定する。契約書のコメントには版情報（commentedDocumentVersion /\n    latestDocumentVersion）が含まれ、タスクのコメントには含まれない。",
+      "description": "コメントの一覧を取得する。対象リソースを指定しなければタスクと契約書を横断して取得する。\n\n対象リソースの指定は任意で、絞り込みの範囲は次のように変わる。\n\n- 何も指定しない: 実行者が閲覧できるコメントを種別を問わず取得する\n- resource_type のみ: その種別のコメントに絞る\n- resource_type と resource_id: そのリソースのコメントに絞る\n\n閲覧権限のないコメントはエラーにならず応答から除かれるため、指定したリソースに\nアクセスできない場合や存在しない場合は空リストが返る。\n各コメントの `url` は、そのコメントを画面で開くリンクとしてユーザーに伝える。\n\nUsage:\n    自分宛（自分個人＋所属チーム）のメンションが付いたコメントを横断で探す場合は、\n    対象リソースを指定せず mentioned_to_me=True を指定する。未読対応や\n    「自分に関係するコメント」の洗い出しにはこの呼び方を使う。\n\n    特定のタスクや契約書のコメントだけが必要な場合は resource_type と resource_id を\n    指定する。契約書のコメントには版情報（commentedDocumentVersion /\n    latestDocumentVersion）が含まれ、タスクのコメントには含まれない。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1631,6 +1716,10 @@
                     "null"
                   ],
                   "description": "契約書の最新版番号。契約書のコメントにのみ含まれ、commentedDocumentVersion と一致すれば「第◯版 最新」相当"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "このコメントを CLM 画面（タスクまたは契約書）で開くURL"
                 }
               }
             }
@@ -1656,7 +1745,7 @@
     },
     {
       "name": "list_documents",
-      "description": "契約書名・当事者名・ステータスなどの条件で契約書を一覧取得し、契約書IDを特定する。\n\n締結前（作成中・承認中・承認済み・締結進行中など）の契約書も対象になる。\n締結済みの契約を当事者・契約期間・自動更新などの契約情報で検索する場合は\n`list_metadata_version_contract` を使う。\n\n例: A社との業務委託契約書を探す場合は keyword=\"業務委託\", party_name=\"A社\" を指定する。\nkeyword は契約書名の1単語の部分一致のみ。party_name と statuses は取得結果を MCP 側で絞り込むため、\nkeyword や folder_id でできるだけ候補を絞ってから使う。\n当事者が未入力の契約書は party_name を指定すると返らない。見つからない場合は party_name を外し、\nkeyword などで探して documentName から判断する。\ntruncated が true の場合は確認していない契約書が残っているため、条件を絞って再検索する。\n\n閲覧制限などでアクセスできない契約書は返らない。",
+      "description": "契約書名・当事者名・ステータスなどの条件で契約書を一覧取得し、契約書IDを特定する。\n\n締結前（作成中・承認中・承認済み・締結進行中など）の契約書も対象になる。\n締結済みの契約を当事者・契約期間・自動更新などの契約情報で検索する場合は\n`list_metadata_version_contract` を使う。\n\n例: A社との業務委託契約書を探す場合は keyword=\"業務委託\", party_name=\"A社\" を指定する。\nkeyword は契約書名の1単語の部分一致のみ。party_name と statuses は取得結果を MCP 側で絞り込むため、\nkeyword や folder_id でできるだけ候補を絞ってから使う。\n当事者が未入力の契約書は party_name を指定すると返らない。見つからない場合は party_name を外し、\nkeyword などで探して documentName から判断する。\ntruncated が true の場合は確認していない契約書が残っているため、条件を絞って再検索する。\n各契約書の `url` は、その契約書を画面で開くリンクとしてユーザーに伝える。\n\n閲覧制限などでアクセスできない契約書は返らない。\n\nA さんが担当の契約書を探すときは、assignee_account_ids に A さんのアカウントIDを指定して絞り込む\n（例: `transfer_documents` で引き継ぐ対象を決めるとき）。\nassigneeAccountId は返り値の各契約書の担当者のアカウントID。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1734,6 +1823,18 @@
             ],
             "default": null,
             "description": "true の場合、自分が担当者の契約書に絞り込む。"
+          },
+          "assignee_account_ids": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "担当者アカウントIDリスト（カンマ区切りUUID文字列、100件まで）。指定したいずれかのアカウントが担当者の契約書に絞り込む（OR条件）。特定の人（例: A さん）が担当の契約書を探すときに指定する。"
           },
           "followed_by_own": {
             "anyOf": [
@@ -1842,6 +1943,18 @@
                   "type": "string",
                   "format": "date-time",
                   "description": "更新日時"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "この契約書を CLM 画面で開くURL"
+                },
+                "assigneeAccountId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "uuid",
+                  "description": "契約書の担当者のアカウントID"
                 }
               }
             }
@@ -1863,6 +1976,96 @@
           },
           "message": {
             "description": "エラーメッセージまたは詳細（エラー時のみ）"
+          }
+        }
+      },
+      "_meta": {
+        "fastmcp": {
+          "tags": []
+        }
+      }
+    },
+    {
+      "name": "transfer_documents",
+      "description": "複数の契約書を、引き継ぎ元のアカウントから引き継ぎ先のアカウントへまとめて引き継ぐ。\n\n担当者変更ではなく引き継ぎのツール。契約書ごとに、次の設定が引き継ぎ元から引き継ぎ先へ入れ替わる。\n- 契約書の担当者\n- 契約書のフォロワー\n- リマインダー（期限通知の通知先）\n- 閲覧制限の閲覧可能者（閲覧制限を設定している場合、引き継ぎ元が外れ、引き継ぎ先が足される）\n\n## 使い方\n- 対象は担当者が引き継ぎ元のアカウントである契約書だけにする。\n  `list_documents` に assignee_account_ids=引き継ぎ元のアカウントID を指定して絞り込み、\n  返った契約書（assigneeAccountId が引き継ぎ元のアカウントIDと一致するもの）を選ぶ。\n- 担当者が引き継ぎ元でない契約書は API が 400（`transfer_failed`）を返し、failed に入る。\n  担当者がすでに引き継ぎ先の契約書は、何も変えずに succeeded に入る（呼び直しても二重に引き継がれない）。\n- `list_documents` の truncated が true のときは、返った契約書を引き継いだあとに、もう一度\n  `list_documents` を同じ条件で呼び、残りの契約書を同じように引き継ぐ。\n  引き継いだ契約書は担当者が引き継ぎ先に替わるので、一覧に出なくなる。\n  failed に入った契約書は担当者が替わらず一覧に残るので、呼び直したあとの対象から外す。\n- 実行前に、対象の契約書の一覧（契約書名）と引き継ぎ元・引き継ぎ先をユーザーに見せ、\n  明示的な OK をもらってから呼ぶ。\n- 1 回に渡せるのは 20件まで。超える場合は 20件以下に分けて呼ぶ。\n  超えて渡すと 1 件も処理せず error=too_many_documents を返す。\n- UUID形式でない契約書IDが 1 件でも混ざっていると、1 件も処理せず error=invalid_argument を返す。\n- 契約書を 1 件ずつ順に引き継ぎ、1 件失敗しても残りを続ける。成功した契約書IDを succeeded、\n  失敗した契約書を failed（id / status / title）で返す。failed の契約書はユーザーに伝える。\n- 同じ契約書IDは 1 回にまとめる。空のリストを渡すと何もせず空の succeeded / failed を返す。\n- 引き継ぎ元と引き継ぎ先に同じアカウントを指定すると、各契約書が status 400 で failed に入る。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は各契約書が 403（`required_authority_not_granted`）で failed に入り、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n- 実行アカウントがアクセスできない契約書は 403 で failed に入る。",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "document_ids": {
+            "description": "引き継ぐ契約書IDのリスト（UUID形式の文字列、20件まで）。担当者が引き継ぎ元のアカウントである契約書だけを指定する。",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "transfer_from_account_id": {
+            "description": "引き継ぎ元（今の担当者）のアカウントID（UUID形式の文字列）。",
+            "type": "string"
+          },
+          "transfer_to_account_id": {
+            "description": "引き継ぎ先のアカウントID（UUID形式の文字列）。",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_ids",
+          "transfer_from_account_id",
+          "transfer_to_account_id"
+        ],
+        "type": "object"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "succeeded": {
+            "type": "array",
+            "description": "引き継ぎに成功した契約書IDの一覧",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "description": "引き継ぎに失敗した契約書の一覧",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "description": "契約書ID"
+                },
+                "status": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "API の HTTP ステータス（通信エラー時は null）"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "API のエラー title（通信エラー時は network_error）"
+                }
+              }
+            }
+          },
+          "error": {
+            "type": "string",
+            "description": "エラー種別（エラー時のみ）"
+          },
+          "message": {
+            "type": "string",
+            "description": "エラーメッセージ（invalid_argument のときのみ）"
+          },
+          "max": {
+            "type": "integer",
+            "description": "1 回に渡せる契約書の上限（too_many_documents のときのみ）"
+          },
+          "given": {
+            "type": "integer",
+            "description": "渡された契約書の件数（too_many_documents のときのみ）"
           }
         }
       },
@@ -1959,7 +2162,7 @@
     },
     {
       "name": "change_document_property_values",
-      "description": "指定された契約書IDの文書プロパティ（契約項目値）を一括で更新する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "指定された契約書IDの文書プロパティ（契約項目値）を一括で更新する。\n\n成功時に返る `url` は、更新した契約項目を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2146,6 +2349,10 @@
           "status": {
             "type": "string",
             "description": "処理結果（成功時は 'success'）"
+          },
+          "url": {
+            "type": "string",
+            "description": "契約書詳細の項目タブを CLM 画面で開くURL（成功時のみ）"
           },
           "error": {
             "type": "string",
@@ -2366,7 +2573,7 @@
     },
     {
       "name": "create_document_from_uploaded_file",
-      "description": "署名付きURLでアップロード済みのファイルから契約書を作成し、画面からアップロードした場合と同じく\nAI-OCR または Contract Automation を開始する。\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して契約書リソースを作成する。\n\n`contract_property_id` には `list_contract_property` で取得した契約項目IDを指定する。\n指定した場合はその契約項目の Contract Automation（定型）、省略した場合は非定型の\nContract Automation の対象になる。\n\n## 作成後の処理\n契約書の作成後、ワークスペースの設定に応じて次のどちらかを行い、結果を `ai_ocr` と\n`contract_automation` で返す。\n- AI-OCR が有効な場合: AI-OCR を開始する（`ai_ocr`=started、`contract_automation`=waiting_for_ai_ocr）。\n  読み取りの完了は待たない。読み取りが完了すると、Contract Automation が設定されていれば自動で始まる。\n- AI-OCR が無効な場合: Contract Automation を開始する（`ai_ocr`=not_enabled）。\n  `contract_automation` は started（開始した）または not_configured（設定されていないため始まらない）。\n\n作成後の処理に失敗してもエラーにはせず、`document_id` に加えて `failed_step` と `api_error` を返す。\n契約書は作成済みのため、結果がどの値でもこのツールを再実行しない（再実行すると契約書がもう1件作成される）。\n`message` の内容をユーザーに伝え、必要に応じて CLM 画面で契約書を確認してもらう。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "署名付きURLでアップロード済みのファイルから契約書を作成し、画面からアップロードした場合と同じく\nAI-OCR または Contract Automation を開始する。\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して契約書リソースを作成する。\n\n`contract_property_id` には `list_contract_property` で取得した契約項目IDを指定する。\n指定した場合はその契約項目の Contract Automation（定型）、省略した場合は非定型の\nContract Automation の対象になる。\n\n## 作成後の処理\n契約書の作成後、ワークスペースの設定に応じて次のどちらかを行い、結果を `ai_ocr` と\n`contract_automation` で返す。\n- AI-OCR が有効な場合: AI-OCR を開始する（`ai_ocr`=started、`contract_automation`=waiting_for_ai_ocr）。\n  読み取りの完了は待たない。読み取りが完了すると、Contract Automation が設定されていれば自動で始まる。\n- AI-OCR が無効な場合: Contract Automation を開始する（`ai_ocr`=not_enabled）。\n  `contract_automation` は started（開始した）または not_configured（設定されていないため始まらない）。\n\n作成後の処理に失敗してもエラーにはせず、`document_id` に加えて `failed_step` と `api_error` を返す。\n契約書は作成済みのため、結果がどの値でもこのツールを再実行しない（再実行すると契約書がもう1件作成される）。\n`message` の内容をユーザーに伝え、必要に応じて CLM 画面で契約書を確認してもらう。\n`url` が返った場合は、作成した契約書を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2420,6 +2627,10 @@
           "document_id": {
             "type": "string",
             "description": "作成された契約書ID"
+          },
+          "url": {
+            "type": "string",
+            "description": "作成した契約書を CLM 画面で開くURL（契約書を作成でき、契約書IDを取得できた場合のみ）"
           },
           "ai_ocr": {
             "type": "string",
@@ -2484,7 +2695,7 @@
     },
     {
       "name": "create_document_from_my_template",
-      "description": "公開中の HTML Myテンプレートから契約書を作成する。指定した入力値をテンプレートの本文に入れる。\n\n## 呼ぶ前に\n- `list_my_template` でテンプレートの `id` を、`list_my_template_form_field` で入力項目を取得しておく\n- 通常項目は `fieldId`、当事者項目は `party.position` と `party.attribute` を、取得した値のまま指定する\n- 値は型に関わらず文字列で指定する。`DATE` は `yyyy-mm-dd`、`CHECKBOX` は `\"true\"` / `\"false\"`、\n  `SELECT` / `RADIO` は `options[].value` のいずれか\n- `editableByAuthor` が `false` の項目は指定できない\n- `inInputForm` が `true` で `required` が `AUTHOR` / `BOTH` の項目は、値が入っていないとエラーになる\n  （`defaultValue` があれば指定しなくてよい）\n- 指定しなかった項目はテンプレートの初期値になる\n\n## 主なエラー（`message.title`）\n- `my_template_not_published`: 下書きのテンプレートを指定した\n- `form_field_not_found`: テンプレートの本文にない項目を指定した\n- `form_field_not_editable`: 作成者が編集できない項目を指定した\n- `form_value_not_acceptable`: 値が受け付けられない（制約違反、選択肢にない値、日付・真偽値の書式違反、\n  1行テキストへの改行、同じ項目の重複指定など）\n- `form_value_required`: 必須の項目が空\n- `resource_not_found`（404）: テンプレートが存在しない、または HTML Myテンプレートでない\n`message.details` に対象の項目の識別子が入るので、値を直して呼び直す。これらのエラーでは契約書は作成されない。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "公開中の HTML Myテンプレートから契約書を作成する。指定した入力値をテンプレートの本文に入れる。\n\n## 呼ぶ前に\n- `list_my_template` でテンプレートの `id` を、`list_my_template_form_field` で入力項目を取得しておく\n- 通常項目は `fieldId`、当事者項目は `party.position` と `party.attribute` を、取得した値のまま指定する\n- 値は型に関わらず文字列で指定する。`DATE` は `yyyy-mm-dd`、`CHECKBOX` は `\"true\"` / `\"false\"`、\n  `SELECT` / `RADIO` は `options[].value` のいずれか\n- `editableByAuthor` が `false` の項目は指定できない\n- `inInputForm` が `true` で `required` が `AUTHOR` / `BOTH` の項目は、値が入っていないとエラーになる\n  （`defaultValue` があれば指定しなくてよい）\n- 指定しなかった項目はテンプレートの初期値になる\n\n## 主なエラー（`message.title`）\n- `my_template_not_published`: 下書きのテンプレートを指定した\n- `form_field_not_found`: テンプレートの本文にない項目を指定した\n- `form_field_not_editable`: 作成者が編集できない項目を指定した\n- `form_value_not_acceptable`: 値が受け付けられない（制約違反、選択肢にない値、日付・真偽値の書式違反、\n  1行テキストへの改行、同じ項目の重複指定など）\n- `form_value_required`: 必須の項目が空\n- `resource_not_found`（404）: テンプレートが存在しない、または HTML Myテンプレートでない\n`message.details` に対象の項目の識別子が入るので、値を直して呼び直す。これらのエラーでは契約書は作成されない。\n\n契約書を作成できた場合に返る `url` は、作成した契約書を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2601,6 +2812,10 @@
             "format": "uuid",
             "description": "作成した契約書ID"
           },
+          "url": {
+            "type": "string",
+            "description": "作成した契約書を CLM 画面で開くURL（契約書を作成できた場合のみ）"
+          },
           "contract_automation": {
             "type": "string",
             "enum": [
@@ -2650,7 +2865,7 @@
     },
     {
       "name": "update_document_version",
-      "description": "指定した契約書の版を、アップロード済みの新しいファイルで更新する。\n\n事前に get_upload_url で取得した curl コマンドでファイルをアップロード済みである\n必要がある。内部で 2 段階の API コールを実行する:\n1. POST /temporary-files へファイルを一時アップロード\n2. POST /documents/{document_id}/versions で版を更新\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "指定した契約書の版を、アップロード済みの新しいファイルで更新する。\n\n事前に get_upload_url で取得した curl コマンドでファイルをアップロード済みである\n必要がある。内部で 2 段階の API コールを実行する:\n1. POST /temporary-files へファイルを一時アップロード\n2. POST /documents/{document_id}/versions で版を更新\n\n成功時に返る `url` は、版を更新した契約書を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 契約書 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2685,6 +2900,10 @@
           "status": {
             "type": "string",
             "description": "処理結果（成功時は 'success'）"
+          },
+          "url": {
+            "type": "string",
+            "description": "版を更新した契約書を CLM 画面で開くURL（成功時のみ）"
           },
           "error": {
             "type": "string",
@@ -3002,7 +3221,7 @@
     },
     {
       "name": "create_signing_request",
-      "description": "ContractS SIGNによる電子締結依頼を発行する。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "ContractS SIGNによる電子締結依頼を発行する。\n\n成功時に返る `url` は、締結の状況を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3471,6 +3690,10 @@
             "type": "string",
             "description": "締結依頼ID"
           },
+          "url": {
+            "type": "string",
+            "description": "契約書詳細の締結タブを CLM 画面で開くURL（成功時のみ）"
+          },
           "error": {
             "type": "string",
             "description": "エラー種別（エラー時のみ）"
@@ -3489,7 +3712,7 @@
     },
     {
       "name": "complete_signing_with_uploaded_file",
-      "description": "紙（書面）・その他電子締結で締結済みの契約書PDFを登録し、契約書を締結済みにする。\n\n`get_upload_url`ツールで取得した`curl_command`を実行して締結済みのPDFをアップロードした後、\nこのツールを呼び出す。PDF以外のファイルは指定できない。\n締結済みにする操作は取り消せないため、契約書IDは `list_documents` で特定する\n（ユーザーから契約書画面のURLを受け取った場合は末尾の契約書IDを使う）。\n締結できる契約書は statuses=[\"CREATING\", \"APPROVAL_COMPLETE\", \"SIGNING_REJECT\", \"SIGNING_PROGRESS\"]\nで絞り込める（SIGNING_PROGRESS は紙・その他電子締結で進行中のものに限る）。\n候補が複数ある、または確信が持てない場合は、実行前に契約書名・当事者・ステータスを示して\nユーザーに確認する。\nContractS SIGN による電子締結依頼を発行する場合は `create_signing_request` を使う。\n紙・その他電子締結で既に締結進行中の契約書も、そのまま締結済みにできる。\nこの場合、電子締結サービス名と external_key は進行中の締結依頼の値が使われる（戻り値で確認できる）。\nただし進行中の締結手段・依頼元が指定と異なる場合は signing_request_mismatch エラーになる。\n締結済み・承認未完了・ContractS SIGN 等で締結進行中の契約書はエラーになる。\n403 は、契約書へのアクセス権限がない場合と、下の「必要な権限」が許可されていない場合に返る。\n404 は契約書が存在しないことを表す。403・404 は再試行しても成功しない。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」と「締結管理 > 締結 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 「締結 > 作成」だけが許可されている場合は、締結依頼を作成したあとに締結完了で 403 になり、契約書は締結進行中のまま残る。\n  「締結 > 更新」が付与されたあとに再実行すれば、締結を完了できる。",
+      "description": "紙（書面）・その他電子締結で締結済みの契約書PDFを登録し、契約書を締結済みにする。\n\n`get_upload_url`ツールで取得した`curl_command`を実行して締結済みのPDFをアップロードした後、\nこのツールを呼び出す。PDF以外のファイルは指定できない。\n締結済みにする操作は取り消せないため、契約書IDは `list_documents` で特定する\n（ユーザーから契約書画面のURLを受け取った場合は末尾の契約書IDを使う）。\n締結できる契約書は statuses=[\"CREATING\", \"APPROVAL_COMPLETE\", \"SIGNING_REJECT\", \"SIGNING_PROGRESS\"]\nで絞り込める（SIGNING_PROGRESS は紙・その他電子締結で進行中のものに限る）。\n候補が複数ある、または確信が持てない場合は、実行前に契約書名・当事者・ステータスを示して\nユーザーに確認する。\nContractS SIGN による電子締結依頼を発行する場合は `create_signing_request` を使う。\n紙・その他電子締結で既に締結進行中の契約書も、そのまま締結済みにできる。\nこの場合、電子締結サービス名と external_key は進行中の締結依頼の値が使われる（戻り値で確認できる）。\nただし進行中の締結手段・依頼元が指定と異なる場合は signing_request_mismatch エラーになる。\n締結済み・承認未完了・ContractS SIGN 等で締結進行中の契約書はエラーになる。\n403 は、契約書へのアクセス権限がない場合と、下の「必要な権限」が許可されていない場合に返る。\n404 は契約書が存在しないことを表す。403・404 は再試行しても成功しない。\n成功時に返る `url` は、締結済みにした契約書を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「締結管理 > 締結 > 作成」と「締結管理 > 締結 > 更新」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 「締結 > 作成」だけが許可されている場合は、締結依頼を作成したあとに締結完了で 403 になり、契約書は締結進行中のまま残る。\n  「締結 > 更新」が付与されたあとに再実行すれば、締結を完了できる。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3562,6 +3785,10 @@
           "document_id": {
             "type": "string",
             "description": "締結済みにした契約書ID"
+          },
+          "url": {
+            "type": "string",
+            "description": "契約書詳細の締結タブを CLM 画面で開くURL（成功時のみ）"
           },
           "status": {
             "type": "string",
@@ -4184,7 +4411,7 @@
     },
     {
       "name": "search_documents",
-      "description": "ドラフト契約書本文または既存契約書を基準に、意味的に類似する契約候補を検索するtop-k検索ツール。\n\n当事者、契約ステータス、日付、自動更新、更新拒絶通知期限など、\n契約台帳の構造化項目だけで回答できる依頼には使用しない。\nその場合は list_metadata_version_contract を使用する。\n\n取得件数に上限があるため、網羅検索には使用しない。",
+      "description": "ドラフト契約書本文または既存契約書を基準に、意味的に類似する契約候補を検索するtop-k検索ツール。\n\n当事者、契約ステータス、日付、自動更新、更新拒絶通知期限など、\n契約台帳の構造化項目だけで回答できる依頼には使用しない。\nその場合は list_metadata_version_contract を使用する。\n\n取得件数に上限があるため、網羅検索には使用しない。\n\n各候補の url は、ヒットした契約書を画面で開くリンクとしてユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -4327,6 +4554,10 @@
                 "score": {
                   "type": "number",
                   "description": "類似度スコア（値が大きいほど類似度が高い）"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "ヒットした契約書を CLM 画面で開くURL"
                 }
               }
             }
@@ -5483,7 +5714,7 @@
     },
     {
       "name": "list_attachment_files",
-      "description": "契約書に添付されたファイルの一覧を取得する。\n\n添付ファイルのダウンロードには `attachmentFileId` が必要なため、\n`download_attachment` を使う前にこのツールでIDを取得する。\n各要素には添付先を示す `documentId` が含まれる。\n\n`document_id` を指定すると対象の契約書に絞り込む。省略した場合は取得できる\nすべての契約書を対象とする。閲覧権限のない契約書の添付ファイルは含まれない。\n\nコメントに添付されたファイルは対象に含まない。",
+      "description": "契約書に添付されたファイルの一覧を取得する。\n\n添付ファイルのダウンロードには `attachmentFileId` が必要なため、\n`download_attachment` を使う前にこのツールでIDを取得する。\n各要素には添付先を示す `documentId` が含まれる。\n各要素の `url` は、添付先の契約書を画面で開くリンクとしてユーザーに伝える。\n\n`document_id` を指定すると対象の契約書に絞り込む。省略した場合は取得できる\nすべての契約書を対象とする。閲覧権限のない契約書の添付ファイルは含まれない。\n\nコメントに添付されたファイルは対象に含まない。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5593,6 +5824,10 @@
                   "type": "string",
                   "format": "date-time",
                   "description": "作成日時"
+                },
+                "url": {
+                  "type": "string",
+                  "description": "添付先の契約書を CLM 画面で開くURL"
                 }
               }
             }
@@ -5672,7 +5907,7 @@
     },
     {
       "name": "upload_attachment",
-      "description": "署名付きURLでアップロード済みのファイルを契約書の添付ファイルとして登録する。\n\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して添付ファイルを登録する。\n登録した添付ファイルのIDは `list_attachment_files` で取得できる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 添付ファイル > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
+      "description": "署名付きURLでアップロード済みのファイルを契約書の添付ファイルとして登録する。\n\n`get_upload_url`ツールで取得した`curl_command`を実行してファイルをアップロードした後、\nこのツールを呼び出して添付ファイルを登録する。\n登録した添付ファイルのIDは `list_attachment_files` で取得できる。\n成功時に返る `url` は、添付先の契約書を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「契約管理 > 添付ファイル > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5707,6 +5942,10 @@
             "type": "string",
             "description": "添付先の契約書ID"
           },
+          "url": {
+            "type": "string",
+            "description": "添付先の契約書を CLM 画面で開くURL（成功時のみ）"
+          },
           "error": {
             "type": "string",
             "description": "エラー種別（エラー時のみ）"
@@ -5724,7 +5963,7 @@
     },
     {
       "name": "create_document_creation_request",
-      "description": "依頼・相談タスクを発行する。\n\n発行前に依頼フォームの項目一覧と照合し、必須項目が未入力の場合やフォームにない項目が\n指定された場合は発行せずにエラー（未入力の項目名を含む）を返す。\n添付ファイル（upload_ids）は発行前に登録し、発行後に発行したタスクへのコメントとして投稿する。\n\nUsage:\n    1. list_request_form で依頼フォーム一覧を取得し、usedDocumentCreationRequest=true のフォームから\n       フォーム名と説明（description）をもとに依頼内容に合うものを選ぶ。候補が複数ある・判断に迷う場合はユーザーにどのフォームを使うか確認すること。\n       requiredAttachmentFile=true のフォームは添付ファイルが必須、displayAttachmentFile=false のフォームには添付ファイルを指定できない。\n    2. get_request_form_properties で選んだフォームの項目一覧（項目ID・型・必須・選択肢）を取得する。\n    3. 担当者は、ユーザーから指定がなければ依頼フォームのデフォルト担当\n       （defaultAssigneeAccountIds / defaultAssigneeTeamIds）を指定する。デフォルト担当が未設定の\n       フォームでは、ユーザーに担当者を確認し、list_account / list_team で取得したIDを指定すること。\n    4. 添付ファイルがある場合は、ファイルごとに get_upload_url で返された curl_command を実行してアップロードし、\n       返された upload_id を upload_ids に指定する。\n    5. 発行する前に、フォーム名・件名・依頼内容・担当者・各項目の入力値・添付ファイルのファイル名をユーザーに提示して確認を取ること。\n       値を推測で補完して発行しないこと。required=true の項目と、フォームで必須とされている\n       期限（requiredDueDate）・依頼内容（requiredTaskContent）・共有者（requiredSharer）・添付ファイル（requiredAttachmentFile）は必ず入力する。\n    6. 本ツールで発行し、返された taskId をユーザーに伝える。note が返された場合はタスクは発行済みで添付ファイルだけ\n       投稿できていないため、再発行せずに note の案内に従って post_task_comment で添付すること。\n       アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n       upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 添付ファイルを指定する場合は、「コメント管理 > コメント > 作成」も許可されている必要がある。",
+      "description": "依頼・相談タスクを発行する。\n\n発行前に依頼フォームの項目一覧と照合し、必須項目が未入力の場合やフォームにない項目が\n指定された場合は発行せずにエラー（未入力の項目名を含む）を返す。\n添付ファイル（upload_ids）は発行前に登録し、発行後に発行したタスクへのコメントとして投稿する。\n\nUsage:\n    1. list_request_form で依頼フォーム一覧を取得し、usedDocumentCreationRequest=true のフォームから\n       フォーム名と説明（description）をもとに依頼内容に合うものを選ぶ。候補が複数ある・判断に迷う場合はユーザーにどのフォームを使うか確認すること。\n       requiredAttachmentFile=true のフォームは添付ファイルが必須、displayAttachmentFile=false のフォームには添付ファイルを指定できない。\n    2. get_request_form_properties で選んだフォームの項目一覧（項目ID・型・必須・選択肢）を取得する。\n    3. 担当者は、ユーザーから指定がなければ依頼フォームのデフォルト担当\n       （defaultAssigneeAccountIds / defaultAssigneeTeamIds）を指定する。デフォルト担当が未設定の\n       フォームでは、ユーザーに担当者を確認し、list_account / list_team で取得したIDを指定すること。\n    4. 添付ファイルがある場合は、ファイルごとに get_upload_url で返された curl_command を実行してアップロードし、\n       返された upload_id を upload_ids に指定する。\n    5. 発行する前に、フォーム名・件名・依頼内容・担当者・各項目の入力値・添付ファイルのファイル名をユーザーに提示して確認を取ること。\n       値を推測で補完して発行しないこと。required=true の項目と、フォームで必須とされている\n       期限（requiredDueDate）・依頼内容（requiredTaskContent）・共有者（requiredSharer）・添付ファイル（requiredAttachmentFile）は必ず入力する。\n    6. 本ツールで発行し、返された taskId をユーザーに伝える。url が返された場合は、発行したタスクを画面で開くリンクとして\n       あわせて伝える。note が返された場合はタスクは発行済みで添付ファイルだけ\n       投稿できていないため、再発行せずに note の案内に従って post_task_comment で添付すること。\n       アップロードしたファイルは処理後に削除される。やり直す場合は、まず同じ upload_id で再実行し、\n       upload_not_found が返った場合は get_upload_url からアップロードし直すこと。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで「タスク管理 > 依頼・相談タスク > 作成」が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。権限の付与を管理者に依頼するようユーザーに伝える。\n- 添付ファイルを指定する場合は、「コメント管理 > コメント > 作成」も許可されている必要がある。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -5972,6 +6211,10 @@
             "type": "string",
             "format": "uuid",
             "description": "発行した依頼・相談タスクのID"
+          },
+          "url": {
+            "type": "string",
+            "description": "発行した依頼・相談タスクを CLM 画面で開くURL（タスクを発行でき、タスクIDを取得できた場合のみ）"
           },
           "attachmentCommentId": {
             "type": "string",
@@ -6712,7 +6955,7 @@
     },
     {
       "name": "create_approval_request",
-      "description": "契約書の承認依頼を申請する。\n\n申請すると契約書は編集できなくなり、このツール（MCP）からは取り下げられない。\n\nUsage:\n    1. 契約書のステータスが作成中（CREATING）または締結差し戻し（SIGNING_REJECT）であることを\n       list_documents で確かめる。それ以外のステータスでは申請できない。\n    2. （推奨）get_document_property_values で締結日・当事者など主要項目の空欄を確かめ、\n       空欄があればユーザーに伝える。\n    3. list_team で申請者のチームを決める。複数あればユーザーに選んでもらう。\n    4. list_approval_flow を available_team_ids=[申請者のチームID]、document_id=この契約書のID で呼び、\n       使えるフローを取得する。\n       候補が複数あれば名前・説明を提示してユーザーに選んでもらう。推測で決めない。\n       チーム別フロー（TEAM_BASED）の場合は requester_team_id が必須。\n    5. 選んだフローに presetTaskName / presetComment があれば、件名（task_name）・コメント（task_comment）の\n       初期値としてユーザーに提案する。\n    6. 申請すると契約書は編集できなくなり、MCP からは取り下げられない。実行前に\n       契約書名・フロー名・申請者チーム・件名・コメントをユーザーに提示し、明示的な承認を得てから実行する。\n    7. 申請後の状況は、list_documents（契約書ステータス APPROVAL_PROGRESS / APPROVAL_COMPLETE）と\n       list_task（task_type=APPROVAL_REQUEST。担当者が現在の承認者）で確かめる。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで承認タスクの作成が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n\n## 主なエラー（400）\n- `document_not_approvable`: 契約書のステータスが申請できる状態ではない。\n- `document_in_contract_automation`: 契約業務自動化（CA）の実行中の契約書は申請できない。\n- `approval_flow_not_available_for_document`: 契約書の保存先では使えないフロー。\n  list_approval_flow を document_id 付きで呼び直し、返ったフローから選び直す。\n- `approver_cannot_access_document`: 承認者（チームの場合はメンバー）に、契約書を閲覧できない人が含まれている。\n  別のフローを選ぶか、契約書の閲覧権限の見直しを管理者に依頼するようユーザーに伝える。\n- `request_team_has_not_been_specified` / `requester_team_does_not_have_approval_process`:\n  チーム別フローで申請者のチームが未指定、またはそのチームの承認ルートがない。",
+      "description": "契約書の承認依頼を申請する。\n\n申請すると契約書は編集できなくなり、このツール（MCP）からは取り下げられない。\n\nUsage:\n    1. 契約書のステータスが作成中（CREATING）または締結差し戻し（SIGNING_REJECT）であることを\n       list_documents で確かめる。それ以外のステータスでは申請できない。\n    2. （推奨）get_document_property_values で締結日・当事者など主要項目の空欄を確かめ、\n       空欄があればユーザーに伝える。\n    3. list_team で申請者のチームを決める。複数あればユーザーに選んでもらう。\n    4. list_approval_flow を available_team_ids=[申請者のチームID]、document_id=この契約書のID で呼び、\n       使えるフローを取得する。\n       候補が複数あれば名前・説明を提示してユーザーに選んでもらう。推測で決めない。\n       チーム別フロー（TEAM_BASED）の場合は requester_team_id が必須。\n    5. 選んだフローに presetTaskName / presetComment があれば、件名（task_name）・コメント（task_comment）の\n       初期値としてユーザーに提案する。\n    6. 申請すると契約書は編集できなくなり、MCP からは取り下げられない。実行前に\n       契約書名・フロー名・申請者チーム・件名・コメントをユーザーに提示し、明示的な承認を得てから実行する。\n    7. 申請後の状況は、list_documents（契約書ステータス APPROVAL_PROGRESS / APPROVAL_COMPLETE）と\n       list_task（task_type=APPROVAL_REQUEST。担当者が現在の承認者）で確かめる。\n    8. 成功時に返る url は、承認の状況を画面で開くリンクとしてユーザーに伝える。\n\n## 必要な権限\n- 実行アカウントの権限プロファイルで承認タスクの作成が許可されている必要がある。\n  許可されていない場合は 403（`required_authority_not_granted`）になり、再試行しても成功しない。\n  権限の付与を管理者に依頼するようユーザーに伝える。\n\n## 主なエラー（400）\n- `document_not_approvable`: 契約書のステータスが申請できる状態ではない。\n- `document_in_contract_automation`: 契約業務自動化（CA）の実行中の契約書は申請できない。\n- `approval_flow_not_available_for_document`: 契約書の保存先では使えないフロー。\n  list_approval_flow を document_id 付きで呼び直し、返ったフローから選び直す。\n- `approver_cannot_access_document`: 承認者（チームの場合はメンバー）に、契約書を閲覧できない人が含まれている。\n  別のフローを選ぶか、契約書の閲覧権限の見直しを管理者に依頼するようユーザーに伝える。\n- `request_team_has_not_been_specified` / `requester_team_does_not_have_approval_process`:\n  チーム別フローで申請者のチームが未指定、またはそのチームの承認ルートがない。",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -6770,6 +7013,10 @@
             "type": "string",
             "format": "uuid",
             "description": "作成した承認申請のID"
+          },
+          "url": {
+            "type": "string",
+            "description": "契約書詳細の承認タブを CLM 画面で開くURL（成功時のみ）"
           },
           "error": {
             "type": "string",
